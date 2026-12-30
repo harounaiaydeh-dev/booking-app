@@ -27,4 +27,20 @@ interface BookingRepository extends JpaRepository<BookingEntity, Long> {
             where b.cancelToken = :cancelToken and b.status = BookingStatus.CONFIRMED
             """)
     int cancelIfConfirmed(String cancelToken);
+
+    @Query("""
+            select b from BookingEntity b
+            where b.detailerId = :detailerId and b.startsAt >= :start and b.startsAt < :end
+            order by b.startsAt, b.id
+            """)
+    List<BookingEntity> findStartingDuring(long detailerId, Instant start, Instant end);
+
+    Optional<BookingEntity> findByIdAndDetailerId(long id, long detailerId);
+
+    @Modifying
+    @Query("""
+            update BookingEntity b set b.status = BookingStatus.COMPLETED
+            where b.id = :id and b.status = BookingStatus.CONFIRMED
+            """)
+    int completeIfConfirmed(long id);
 }

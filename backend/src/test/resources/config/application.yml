@@ -1,0 +1,4 @@
+# The detailer’s login during tests.
+detailer:
+  email: detailer@example.com
+  password: a-test-password

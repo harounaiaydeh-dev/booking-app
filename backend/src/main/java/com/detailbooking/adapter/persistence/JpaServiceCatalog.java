@@ -1,13 +1,17 @@
 package com.detailbooking.adapter.persistence;
 
 import com.detailbooking.application.port.ServiceCatalog;
+import com.detailbooking.application.port.ServiceEditor;
 import com.detailbooking.domain.DetailingService;
+import com.detailbooking.domain.Price;
+import java.time.Duration;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
 
 @Component
-class JpaServiceCatalog implements ServiceCatalog {
+class JpaServiceCatalog implements ServiceCatalog, ServiceEditor {
 
     private final ServiceRepository services;
 
@@ -23,5 +27,11 @@ class JpaServiceCatalog implements ServiceCatalog {
     @Override
     public Optional<DetailingService> find(long serviceId) {
         return services.findById(serviceId).map(ServiceEntity::toDomain);
+    }
+
+    @Override
+    @Transactional
+    public boolean change(long serviceId, Price price, Duration length) {
+        return services.change(serviceId, price.cents(), Math.toIntExact(length.toMinutes())) == 1;
     }
 }

@@ -1,9 +1,12 @@
 package com.detailbooking.adapter.web;
 
 import com.detailbooking.application.BookingNotFoundException;
+import com.detailbooking.application.DayOffOutOfRangeException;
+import com.detailbooking.application.JobNotFoundException;
 import com.detailbooking.application.ServiceNotFoundException;
 import com.detailbooking.application.port.TimeTakenException;
 import com.detailbooking.domain.BookingNotCancellableException;
+import com.detailbooking.domain.BookingNotCompletableException;
 import com.detailbooking.domain.TimeNotBookableException;
 import java.util.TreeMap;
 import org.springframework.http.HttpHeaders;
@@ -44,6 +47,21 @@ class ApiErrors extends ResponseEntityExceptionHandler {
     @ExceptionHandler
     ProblemDetail bookingNotCancellable(BookingNotCancellableException e) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, e.getMessage());
+    }
+
+    @ExceptionHandler
+    ProblemDetail jobNotFound(JobNotFoundException e) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, e.getMessage());
+    }
+
+    @ExceptionHandler
+    ProblemDetail bookingNotCompletable(BookingNotCompletableException e) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, e.getMessage());
+    }
+
+    @ExceptionHandler
+    ProblemDetail dayOffOutOfRange(DayOffOutOfRangeException e) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.UNPROCESSABLE_CONTENT, e.getMessage());
     }
 
     /** Lists every invalid field, so the page can mark them all at once. */

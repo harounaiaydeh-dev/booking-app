@@ -58,11 +58,16 @@ public record BookingRules(ZoneId zone, Duration startInterval, Duration travelT
         return !date.isBefore(today) && !date.isAfter(today.plusDays(maxDaysAhead));
     }
 
+    /** From midnight to midnight, local time. */
+    public TimeBlock dayOf(LocalDate date) {
+        return new TimeBlock(
+                date.atStartOfDay(zone).toInstant(), date.plusDays(1).atStartOfDay(zone).toInstant());
+    }
+
     /** Covers every block that a job starting on this date could need. */
     public TimeBlock windowFor(LocalDate date) {
-        return new TimeBlock(
-                date.atStartOfDay(zone).toInstant(),
-                date.plusDays(1).atStartOfDay(zone).toInstant().plus(travelTime));
+        var day = dayOf(date);
+        return new TimeBlock(day.start(), day.end().plus(travelTime));
     }
 
     private List<Instant> possibleStarts(LocalDate date, Duration jobLength, WeeklySchedule schedule, Instant now) {

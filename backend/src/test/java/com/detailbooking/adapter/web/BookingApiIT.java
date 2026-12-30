@@ -2,6 +2,7 @@ package com.detailbooking.adapter.web;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.detailbooking.FixedClock;
 import com.detailbooking.TestDatabase;
 import com.jayway.jsonpath.JsonPath;
 import java.net.URI;
@@ -10,9 +11,6 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpRequest.BodyPublishers;
 import java.net.http.HttpResponse;
 import java.net.http.HttpResponse.BodyHandlers;
-import java.time.Clock;
-import java.time.Instant;
-import java.time.ZoneOffset;
 import java.util.concurrent.CompletableFuture;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.BeforeEach;
@@ -22,31 +20,18 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.test.web.server.LocalServerPort;
-import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
-import org.springframework.context.annotation.Primary;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.json.JsonContent;
 import org.springframework.test.json.JsonContentAssert;
 
 /** Sends real HTTP requests to the running app. The clock is fixed at noon in Toronto on Monday 26 April 2027. */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
-@Import(TestDatabase.class)
+@Import({TestDatabase.class, FixedClock.class})
 class BookingApiIT {
 
     private static final String NINE = "2027-05-03T09:00:00-04:00";
-
-    @TestConfiguration(proxyBeanMethods = false)
-    static class FixedClock {
-
-        @Bean
-        @Primary
-        Clock fixedClock() {
-            return Clock.fixed(Instant.parse("2027-04-26T16:00:00Z"), ZoneOffset.UTC);
-        }
-    }
 
     @LocalServerPort int port;
     @Autowired JdbcClient jdbc;

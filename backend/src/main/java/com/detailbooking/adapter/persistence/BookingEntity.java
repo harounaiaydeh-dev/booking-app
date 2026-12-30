@@ -59,6 +59,10 @@ class BookingEntity {
         return entity;
     }
 
+    long id() {
+        return id;
+    }
+
     long serviceId() {
         return serviceId;
     }

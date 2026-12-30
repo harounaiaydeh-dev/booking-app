@@ -1,5 +1,8 @@
 package com.detailbooking.domain;
 
+import static com.detailbooking.domain.BookingNotCompletableException.Reason.ALREADY_COMPLETED;
+import static com.detailbooking.domain.BookingNotCompletableException.Reason.CANCELLED;
+import static com.detailbooking.domain.BookingNotCompletableException.Reason.NOT_STARTED;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 
@@ -28,6 +31,25 @@ class BookingTest {
     void cannotBeCancelledTwice() {
         assertRefused(BookingStatus.CANCELLED, START.minusSeconds(1), Reason.ALREADY_CANCELLED);
         assertRefused(BookingStatus.CANCELLED, START.plusSeconds(1), Reason.ALREADY_CANCELLED);
+    }
+
+    @Test
+    void canBeCompletedOnceTheJobStarts() {
+        assertThat(booking(BookingStatus.CONFIRMED).completedAt(START)).isEqualTo(booking(BookingStatus.COMPLETED));
+    }
+
+    @Test
+    void cannotBeCompletedEarlyTwiceOrAfterCancelling() {
+        assertNotCompletable(BookingStatus.CONFIRMED, START.minusSeconds(1), NOT_STARTED);
+        assertNotCompletable(BookingStatus.COMPLETED, START, ALREADY_COMPLETED);
+        assertNotCompletable(BookingStatus.CANCELLED, START, CANCELLED);
+    }
+
+    private static void assertNotCompletable(
+            BookingStatus status, Instant now, BookingNotCompletableException.Reason reason) {
+        assertThatExceptionOfType(BookingNotCompletableException.class)
+                .isThrownBy(() -> booking(status).completedAt(now))
+                .satisfies(e -> assertThat(e.reason()).isEqualTo(reason));
     }
 
     private static void assertRefused(BookingStatus status, Instant now, Reason reason) {

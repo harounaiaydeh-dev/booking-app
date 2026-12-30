@@ -20,6 +20,10 @@ class ServiceEntity {
 
     protected ServiceEntity() {}
 
+    long id() {
+        return id;
+    }
+
     String name() {
         return name;
     }

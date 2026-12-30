@@ -13,12 +13,24 @@ spring:
       ddl-auto: validate
     open-in-view: false
 
+server:
+  servlet:
+    session:
+      cookie:
+        http-only: true
+        same-site: strict
+
 booking:
   detailer-id: 1
   time-zone: America/Toronto
   start-interval: 30m
   travel-time: 30m
   max-days-ahead: 365
+
+# The detailer’s login. There is no default, so the app cannot start with a password that anyone could guess.
+detailer:
+  email: ${DETAILER_EMAIL}
+  password: ${DETAILER_PASSWORD}
 
 logging:
   level:
