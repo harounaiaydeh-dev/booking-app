@@ -4,7 +4,7 @@ A web app where customers book a mobile car detailer and the detailer runs the d
 
 [![Checks](https://github.com/harounaiaydeh-dev/booking-app/actions/workflows/checks.yml/badge.svg)](https://github.com/harounaiaydeh-dev/booking-app/actions/workflows/checks.yml)
 
-> **Status:** in progress. The booking API works and is tested. The web pages come next. The [roadmap](#roadmap) shows what is finished.
+> **Status:** in progress. Customers can book and cancel on the web pages. The detailer’s pages come next. The [roadmap](#roadmap) shows what is finished.
 
 ## The problem
 
@@ -57,13 +57,14 @@ Good places to start reading:
 - [`BookingRules`](backend/src/main/java/com/detailbooking/domain/BookingRules.java) decides when a job can start.
 - [`BookJob`](backend/src/main/java/com/detailbooking/application/BookJob.java) is the use case for making a booking.
 - [`JpaBookings`](backend/src/main/java/com/detailbooking/adapter/persistence/JpaBookings.java) prevents double bookings.
+- [`BookingForm`](frontend/src/components/BookingForm.tsx) is the page where a customer books. All its calls to the backend go through [`bookingApi`](frontend/src/api/bookingApi.ts).
 
 | Purpose | Tool |
 |---------|------|
 | Backend | Java 21, Spring Boot 4 |
 | Database | PostgreSQL, with Flyway for schema changes |
-| Frontend | React, TypeScript |
-| Tests | JUnit, Testcontainers, ArchUnit |
+| Frontend | React, TypeScript, Vite |
+| Tests | JUnit, Testcontainers, ArchUnit, Playwright |
 | Packaging | Docker |
 | Automation | GitHub Actions |
 | Hosting | AWS |
@@ -149,6 +150,7 @@ The two biggest decisions have their own pages: [Clean Architecture](docs/decisi
 - **Cancelling:** a cancelled time can be booked again. A booking cannot be cancelled twice, or after the job starts.
 - **Clock changes:** opening hours stay correct on the days the clocks change.
 - **Bad input:** missing details, impossible dates and text the database cannot store are refused with a clear message.
+- **Customer pages:** a real browser books, cancels, meets a time that was just taken and loses its connection, at computer and phone size.
 - **Architecture:** the booking rules never depend on the web, the database or Spring.
 
 Planned with the features they cover:
@@ -161,7 +163,7 @@ Database tests run against a real PostgreSQL in a container, because the overlap
 
 - [x] **Milestone 1, one booking:** project setup, services, availability, creating a booking, the overlap rule
 - [x] **Milestone 2, tests:** booking rules, the 20-requests test, automatic checks on every push
-- [ ] **Milestone 3, customer page:** pick a service and time, book, cancel with a link
+- [x] **Milestone 3, customer page:** pick a service and time, book, cancel with a link
 - [ ] **Milestone 4, detailer pages:** login, daily schedule, services and hours, dashboard
 - [ ] **Milestone 5, live:** Docker, AWS, a demo with sample data, screenshots in this file
 
@@ -173,7 +175,7 @@ Database tests run against a real PostgreSQL in a container, because the overlap
 
 ## Setup
 
-You need Java 21 and Docker.
+You need Java 21, Node.js 22 and Docker.
 
 1. Create your settings file, then choose your own password in it:
 
@@ -187,16 +189,16 @@ You need Java 21 and Docker.
    docker compose up --detach --wait
    ```
 
-3. Start the app at `http://localhost:8080`:
+3. Start the backend:
 
    ```bash
    cd backend && ./mvnw spring-boot:run
    ```
 
-4. In another terminal, list the services:
+4. In another terminal, start the web pages, then open `http://localhost:5173`:
 
    ```bash
-   curl http://localhost:8080/api/services
+   cd frontend && npm install && npm run dev
    ```
 
 The app starts with three example services and working hours from Monday to Saturday, 9:00 to 17:00.
@@ -209,10 +211,22 @@ From the `backend` folder, run the fast tests, which take a few seconds and need
 ./mvnw test
 ```
 
-Run every test, including those that start a real PostgreSQL in Docker:
+Run every backend test, including those that start a real PostgreSQL in Docker:
 
 ```bash
 ./mvnw verify
+```
+
+From the `frontend` folder, install the test browser once:
+
+```bash
+npx playwright install chromium
+```
+
+Run the browser tests, with the database from step 2 running. They start the backend and the web pages if needed:
+
+```bash
+npm test
 ```
 
 ## Author

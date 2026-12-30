@@ -1,0 +1,72 @@
+/** Dates are “2027-05-03” and moments are “2027-05-03T09:00:00-04:00”, the same as in the API. */
+
+const TORONTO = 'America/Toronto'
+
+export function today(): string {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: TORONTO }).format(new Date())
+}
+
+export function addDays(date: string, days: number): string {
+  const moved = new Date(date)
+  moved.setUTCDate(moved.getUTCDate() + days)
+  return moved.toISOString().slice(0, 10)
+}
+
+/** The Toronto date of a moment. The API always answers in Toronto time, so the date is already written in it. */
+export function dateOf(moment: string): string {
+  return moment.slice(0, 10)
+}
+
+export function weekday(date: string, style: 'long' | 'short' = 'long'): string {
+  return datePart(date, { weekday: style })
+}
+
+export function dayOfMonth(date: string): string {
+  return datePart(date, { day: 'numeric' })
+}
+
+export function month(date: string, style: 'long' | 'short' = 'long'): string {
+  return datePart(date, { month: style })
+}
+
+/** “Monday 3 May” */
+export function fullDate(date: string): string {
+  return `${weekday(date)} ${dayOfMonth(date)} ${month(date)}`
+}
+
+/** “9:00 am” */
+export function time(moment: string): string {
+  const [hour = 0, minute = 0] = moment.slice(11, 16).split(':').map(Number)
+  return `${hour % 12 || 12}:${String(minute).padStart(2, '0')} ${isMorning(moment) ? 'am' : 'pm'}`
+}
+
+export function isMorning(moment: string): boolean {
+  return Number(moment.slice(11, 13)) < 12
+}
+
+/** “$80”, or “$79.50” when there are cents */
+export function price(cents: number): string {
+  return `$${cents % 100 === 0 ? cents / 100 : (cents / 100).toFixed(2)}`
+}
+
+/** “3 hours 30 minutes” */
+export function duration(minutes: number): string {
+  const hours = Math.floor(minutes / 60)
+  return [plural(hours, 'hour'), plural(minutes % 60, 'minute')].filter(Boolean).join(' ')
+}
+
+export function endOf(startsAt: string, minutes: number): string {
+  // Moving the clock reading directly is safe: working hours never cross midnight or a clock change.
+  const [hour = 0, minute = 0] = startsAt.slice(11, 16).split(':').map(Number)
+  const end = hour * 60 + minute + minutes
+  const pad = (part: number) => String(part).padStart(2, '0')
+  return `${startsAt.slice(0, 11)}${pad(Math.floor(end / 60))}:${pad(end % 60)}${startsAt.slice(16)}`
+}
+
+function plural(count: number, unit: string): string {
+  return count === 0 ? '' : `${count} ${unit}${count === 1 ? '' : 's'}`
+}
+
+function datePart(date: string, part: Intl.DateTimeFormatOptions): string {
+  return new Intl.DateTimeFormat('en-CA', { ...part, timeZone: 'UTC' }).format(new Date(date))
+}
