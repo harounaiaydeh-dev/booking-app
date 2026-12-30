@@ -1,0 +1,26 @@
+spring:
+  application:
+    name: detail-booking
+  config:
+    # Local runs read the .env file at the top of the repository. Real deployments set environment variables.
+    import: optional:file:../.env[.properties]
+  datasource:
+    url: ${DB_URL}
+    username: ${DB_USER}
+    password: ${DB_PASSWORD}
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+
+booking:
+  detailer-id: 1
+  time-zone: America/Toronto
+  start-interval: 30m
+  travel-time: 30m
+  max-days-ahead: 365
+
+logging:
+  level:
+    # A time that has just been taken is an expected answer, not a fault. Real faults still reach the log as exceptions.
+    org.hibernate.orm.jdbc.error: "off"

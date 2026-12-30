@@ -3,7 +3,7 @@ package com.detailbooking.domain;
 import java.time.Instant;
 
 /**
- * A confirmed job. It keeps the service as it was when the customer booked, so a later price change does not rewrite
+ * A confirmed job. It keeps the price and length the customer booked, so changing a service later does not rewrite
  * the past.
  */
 public record Booking(
