@@ -6,6 +6,7 @@ import com.detailbooking.application.port.Schedules;
 import com.detailbooking.application.port.ServiceCatalog;
 import com.detailbooking.domain.Booking;
 import com.detailbooking.domain.BookingRules;
+import com.detailbooking.domain.BookingStatus;
 import com.detailbooking.domain.Customer;
 import java.time.Clock;
 import java.time.Instant;
@@ -57,7 +58,8 @@ public class BookJob {
                 request.startsAt(),
                 rules.blockFor(request.startsAt(), service.length()),
                 request.customer(),
-                cancelTokens.next());
+                cancelTokens.next(),
+                BookingStatus.CONFIRMED);
         store.save(booking);
         return booking;
     }

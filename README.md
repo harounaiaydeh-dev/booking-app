@@ -77,8 +77,8 @@ The booking rules do not depend on the web or the database. They are tested on t
 | `GET` | `/api/services` | Anyone | Lists services with price and length | Yes |
 | `GET` | `/api/availability?serviceId=1&date=2027-05-03` | Anyone | Lists open times | Yes |
 | `POST` | `/api/bookings` | Anyone | Creates a booking | Yes |
-| `GET` | `/api/bookings/{token}` | Customer with the link | Shows a booking | |
-| `POST` | `/api/bookings/{token}/cancel` | Customer with the link | Cancels a booking | |
+| `GET` | `/api/bookings/{token}` | Customer with the link | Shows a booking | Yes |
+| `POST` | `/api/bookings/{token}/cancel` | Customer with the link | Cancels a booking | Yes |
 | `POST` | `/api/admin/login` | Detailer | Logs in | |
 | `GET` | `/api/admin/schedule?date=2027-05-03` | Detailer | Lists the day’s jobs | |
 | `POST` | `/api/admin/bookings/{id}/complete` | Detailer | Marks a job as completed | |
@@ -86,13 +86,13 @@ The booking rules do not depend on the web or the database. They are tested on t
 | `PUT` | `/api/admin/hours` | Detailer | Sets working hours and days off | |
 | `GET` | `/api/admin/stats` | Detailer | Returns the dashboard figures | |
 
-When a booking cannot be made, the status code says why:
+When a request is refused, the status code says why:
 
 | Status | Meaning |
 |--------|---------|
 | `400` | A detail is missing or not valid. The response names each one. |
-| `404` | The service does not exist. |
-| `409` | The time has just been taken, so the page can ask the customer to choose another. |
+| `404` | The service does not exist, or the booking link is not valid. |
+| `409` | The time has just been taken, so the page can ask the customer to choose another. When cancelling: the booking is already cancelled, or the job has started. |
 | `422` | The time is in the past, outside working hours or not one of the start times. |
 
 ## Preventing double bookings
@@ -146,12 +146,12 @@ The two biggest decisions have their own pages: [Clean Architecture](docs/decisi
 
 - **Booking rules:** opening hours, days off, travel time and jobs that end exactly when the next begins.
 - **Double booking:** 20 requests for the same time are sent at once. Exactly one succeeds and 19 receive `409`.
+- **Cancelling:** a cancelled time can be booked again. A booking cannot be cancelled twice, or after the job starts.
 - **Clock changes:** opening hours stay correct on the days the clocks change.
 - **Bad input:** missing details, impossible dates and text the database cannot store are refused with a clear message.
 - **Architecture:** the booking rules never depend on the web, the database or Spring.
 
 Planned with the features they cover:
-- **Cancelling:** a cancelled time can be booked again. The database rule is already tested.
 - **Access:** customers cannot open the detailer’s pages.
 - **Dashboard:** totals match a small set of bookings added up by hand.
 

@@ -20,6 +20,10 @@ class ServiceEntity {
 
     protected ServiceEntity() {}
 
+    String name() {
+        return name;
+    }
+
     DetailingService toDomain() {
         return new DetailingService(id, name, new Price(priceCents), Duration.ofMinutes(durationMinutes));
     }

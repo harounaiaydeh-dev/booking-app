@@ -2,6 +2,7 @@ package com.detailbooking.application;
 
 import com.detailbooking.application.port.ServiceCatalog;
 import com.detailbooking.domain.BookingRules;
+import com.detailbooking.domain.Customer;
 import com.detailbooking.domain.DetailingService;
 import com.detailbooking.domain.OpeningHours;
 import com.detailbooking.domain.Price;
@@ -29,6 +30,9 @@ final class Fixtures {
 
     static final DetailingService WASH =
             new DetailingService(7, "Exterior wash", new Price(8000), Duration.ofHours(1));
+
+    static final Customer SAM =
+            new Customer("Sam Lee", "sam@example.com", "416-555-0100", "1 Example Street, Toronto");
 
     static final WeeklySchedule MONDAYS_NINE_TO_NOON = new WeeklySchedule(
             Map.of(DayOfWeek.MONDAY, new OpeningHours(LocalTime.of(9, 0), LocalTime.NOON)), Set.of());

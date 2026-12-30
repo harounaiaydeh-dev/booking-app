@@ -4,13 +4,14 @@ import static com.detailbooking.application.Fixtures.DETAILER;
 import static com.detailbooking.application.Fixtures.MONDAYS_NINE_TO_NOON;
 import static com.detailbooking.application.Fixtures.NOW;
 import static com.detailbooking.application.Fixtures.RULES;
+import static com.detailbooking.application.Fixtures.SAM;
 import static com.detailbooking.application.Fixtures.WASH;
 import static com.detailbooking.application.Fixtures.toronto;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 
 import com.detailbooking.domain.Booking;
-import com.detailbooking.domain.Customer;
+import com.detailbooking.domain.BookingStatus;
 import com.detailbooking.domain.TimeBlock;
 import com.detailbooking.domain.TimeNotBookableException;
 import java.util.ArrayList;
@@ -18,9 +19,6 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 class BookJobTest {
-
-    private static final Customer SAM =
-            new Customer("Sam Lee", "sam@example.com", "416-555-0100", "1 Example Street, Toronto");
 
     private final List<Booking> saved = new ArrayList<>();
 
@@ -36,7 +34,8 @@ class BookJobTest {
 
         assertThat(saved).containsExactly(booking);
         assertThat(booking).isEqualTo(new Booking(
-                DETAILER, WASH, start, new TimeBlock(start, toronto("2027-05-03T10:30")), SAM, "a-long-random-token"));
+                DETAILER, WASH, start, new TimeBlock(start, toronto("2027-05-03T10:30")), SAM, "a-long-random-token",
+                BookingStatus.CONFIRMED));
         assertThat(booking.endsAt()).isEqualTo(toronto("2027-05-03T10:00"));
     }
 

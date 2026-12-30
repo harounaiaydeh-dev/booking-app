@@ -1,11 +1,14 @@
 package com.detailbooking.config;
 
 import com.detailbooking.application.BookJob;
+import com.detailbooking.application.CancelBooking;
 import com.detailbooking.application.FindOpenTimes;
 import com.detailbooking.application.ListServices;
+import com.detailbooking.application.ViewBooking;
 import com.detailbooking.application.port.BookedTimes;
 import com.detailbooking.application.port.BookingStore;
 import com.detailbooking.application.port.CancelTokens;
+import com.detailbooking.application.port.CustomerBookings;
 import com.detailbooking.application.port.Schedules;
 import com.detailbooking.application.port.ServiceCatalog;
 import com.detailbooking.domain.BookingRules;
@@ -60,5 +63,15 @@ class UseCaseConfig {
             BookingRules rules,
             Clock clock) {
         return new BookJob(settings.detailerId(), catalog, schedules, store, cancelTokens, rules, clock);
+    }
+
+    @Bean
+    ViewBooking viewBooking(CustomerBookings bookings) {
+        return new ViewBooking(bookings);
+    }
+
+    @Bean
+    CancelBooking cancelBooking(CustomerBookings bookings, Clock clock) {
+        return new CancelBooking(bookings, clock);
     }
 }

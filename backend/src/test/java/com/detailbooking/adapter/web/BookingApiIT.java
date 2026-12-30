@@ -3,6 +3,7 @@ package com.detailbooking.adapter.web;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.detailbooking.TestDatabase;
+import com.jayway.jsonpath.JsonPath;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -178,6 +179,60 @@ class BookingApiIT {
                 .isEqualTo(404);
     }
 
+    @Test
+    void aCustomerCanSeeAndCancelTheirBookingWithTheirLink() throws Exception {
+        var link = "/api/bookings/" + tokenOf(book(NINE));
+
+        var found = get(link);
+        assertThat(found.statusCode()).isEqualTo(200);
+        json(found).isStrictlyEqualTo("""
+                {
+                  "serviceName": "Exterior wash",
+                  "priceCents": 8000,
+                  "startsAt": "2027-05-03T09:00:00-04:00",
+                  "endsAt": "2027-05-03T10:00:00-04:00",
+                  "status": "CONFIRMED"
+                }
+                """);
+
+        var cancelled = cancel(link);
+        assertThat(cancelled.statusCode()).isEqualTo(200);
+        json(cancelled).extractingPath("$.status").isEqualTo("CANCELLED");
+        json(get(link)).extractingPath("$.status").isEqualTo("CANCELLED");
+        assertThat(get("/api/availability?serviceId=1&date=2027-05-03").body()).contains(NINE);
+        assertThat(book(NINE).statusCode()).isEqualTo(201);
+    }
+
+    @Test
+    void refusesToCancelTwice() throws Exception {
+        var link = "/api/bookings/" + tokenOf(book(NINE));
+        cancel(link);
+
+        var again = cancel(link);
+
+        assertThat(again.statusCode()).isEqualTo(409);
+        assertThat(again.body()).contains("This booking is already cancelled.");
+    }
+
+    @Test
+    void refusesToCancelAJobThatHasStarted() throws Exception {
+        var link = "/api/bookings/" + tokenOf(book(NINE));
+        jdbc.sql("UPDATE booking SET starts_at = '2027-04-26T12:00:00-04:00'").update();
+
+        var response = cancel(link);
+
+        assertThat(response.statusCode()).isEqualTo(409);
+        assertThat(response.body()).contains("already started");
+    }
+
+    @Test
+    void saysWhenALinkIsNotValid() throws Exception {
+        assertThat(get("/api/bookings/not-a-real-token").statusCode()).isEqualTo(404);
+        var response = cancel("/api/bookings/not-a-real-token");
+        assertThat(response.statusCode()).isEqualTo(404);
+        assertThat(response.body()).contains("This booking link is not valid.");
+    }
+
     @ParameterizedTest
     @ValueSource(strings = {
         "/api/availability",
@@ -199,6 +254,16 @@ class BookingApiIT {
 
     private HttpResponse<String> post(String body) throws Exception {
         return http.send(bookingRequest(body), BodyHandlers.ofString());
+    }
+
+    private HttpResponse<String> cancel(String link) throws Exception {
+        return http.send(
+                HttpRequest.newBuilder(uri(link + "/cancel")).POST(BodyPublishers.noBody()).build(),
+                BodyHandlers.ofString());
+    }
+
+    private static String tokenOf(HttpResponse<String> booked) {
+        return JsonPath.read(booked.body(), "$.cancelToken");
     }
 
     private HttpRequest bookingRequest(String body) {

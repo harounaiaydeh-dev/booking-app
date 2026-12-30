@@ -1,7 +1,9 @@
 package com.detailbooking.adapter.web;
 
+import com.detailbooking.application.BookingNotFoundException;
 import com.detailbooking.application.ServiceNotFoundException;
 import com.detailbooking.application.port.TimeTakenException;
+import com.detailbooking.domain.BookingNotCancellableException;
 import com.detailbooking.domain.TimeNotBookableException;
 import java.util.TreeMap;
 import org.springframework.http.HttpHeaders;
@@ -32,6 +34,16 @@ class ApiErrors extends ResponseEntityExceptionHandler {
     @ExceptionHandler
     ProblemDetail serviceNotFound(ServiceNotFoundException e) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, e.getMessage());
+    }
+
+    @ExceptionHandler
+    ProblemDetail bookingNotFound(BookingNotFoundException e) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, e.getMessage());
+    }
+
+    @ExceptionHandler
+    ProblemDetail bookingNotCancellable(BookingNotCancellableException e) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, e.getMessage());
     }
 
     /** Lists every invalid field, so the page can mark them all at once. */

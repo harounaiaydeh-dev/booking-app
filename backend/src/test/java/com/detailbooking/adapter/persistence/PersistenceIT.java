@@ -7,10 +7,12 @@ import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 import com.detailbooking.TestDatabase;
 import com.detailbooking.application.port.BookedTimes;
 import com.detailbooking.application.port.BookingStore;
+import com.detailbooking.application.port.CustomerBookings;
 import com.detailbooking.application.port.Schedules;
 import com.detailbooking.application.port.ServiceCatalog;
 import com.detailbooking.application.port.TimeTakenException;
 import com.detailbooking.domain.Booking;
+import com.detailbooking.domain.BookingStatus;
 import com.detailbooking.domain.Customer;
 import com.detailbooking.domain.DetailingService;
 import com.detailbooking.domain.OpeningHours;
@@ -43,6 +45,7 @@ class PersistenceIT {
 
     @Autowired BookingStore store;
     @Autowired BookedTimes bookedTimes;
+    @Autowired CustomerBookings customerBookings;
     @Autowired ServiceCatalog catalog;
     @Autowired Schedules schedules;
     @Autowired JdbcClient jdbc;
@@ -103,11 +106,37 @@ class PersistenceIT {
 
     @Test
     void opensTheTimeAgainWhenABookingIsCancelled() {
-        store.save(bookingAt(NINE));
-        jdbc.sql("UPDATE booking SET status = 'CANCELLED'").update();
+        var booking = bookingAt(NINE);
+        store.save(booking);
+
+        assertThat(customerBookings.cancel(booking.cancelToken())).isTrue();
 
         assertThat(bookedTimes.overlapping(DETAILER, dayOf(NINE))).isEmpty();
         assertThatCode(() -> store.save(bookingAt(NINE))).doesNotThrowAnyException();
+    }
+
+    @Test
+    void cancelsABookingOnlyOnce() {
+        var booking = bookingAt(NINE);
+        store.save(booking);
+
+        assertThat(customerBookings.cancel(booking.cancelToken())).isTrue();
+        assertThat(customerBookings.cancel(booking.cancelToken())).isFalse();
+        assertThat(customerBookings.cancel("unknown")).isFalse();
+    }
+
+    @Test
+    void findsABookingByItsTokenWithThePriceItWasMadeAt() {
+        var booking = bookingAt(NINE);
+        store.save(booking);
+        jdbc.sql("UPDATE service SET price_cents = price_cents + 1000 WHERE id = ?").param(wash.id()).update();
+
+        try {
+            assertThat(customerBookings.find(booking.cancelToken())).contains(booking);
+            assertThat(customerBookings.find("unknown")).isEmpty();
+        } finally {
+            jdbc.sql("UPDATE service SET price_cents = price_cents - 1000 WHERE id = ?").param(wash.id()).update();
+        }
     }
 
     /** Repeated for many times of day because, without the lock, only some races end in a database deadlock. */
@@ -145,7 +174,7 @@ class PersistenceIT {
 
     private Booking bookingAt(Instant start) {
         var blocked = new TimeBlock(start, start.plus(wash.length()).plus(Duration.ofMinutes(30)));
-        return new Booking(DETAILER, wash, start, blocked, SAM, UUID.randomUUID().toString());
+        return new Booking(DETAILER, wash, start, blocked, SAM, UUID.randomUUID().toString(), BookingStatus.CONFIRMED);
     }
 
     private static TimeBlock dayOf(Instant start) {
