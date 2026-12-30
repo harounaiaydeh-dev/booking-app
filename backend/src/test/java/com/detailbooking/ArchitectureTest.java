@@ -15,4 +15,9 @@ class ArchitectureTest {
     static final ArchRule domain_uses_only_plain_java = classes()
             .that().resideInAPackage("..domain..")
             .should().onlyDependOnClassesThat().resideInAnyPackage("..domain..", "java..");
+
+    @ArchTest
+    static final ArchRule use_cases_know_only_the_domain = classes()
+            .that().resideInAPackage("..application..")
+            .should().onlyDependOnClassesThat().resideInAnyPackage("..application..", "..domain..", "java..");
 }
