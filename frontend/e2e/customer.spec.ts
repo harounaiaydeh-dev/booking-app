@@ -1,19 +1,5 @@
-import { expect, test, type APIRequestContext, type Page } from '@playwright/test'
-
-const SAM = {
-  name: 'Sam Lee',
-  email: 'sam@example.com',
-  phone: '416-555-0100',
-  address: '1 Example Street, Toronto',
-}
-
-/** A Monday some weeks ahead. Each test and each screen size gets its own, so they never compete for a time. */
-function mondayFor(testNumber: number): string {
-  const weeks = 2 + testNumber * 2 + (test.info().project.name === 'phone' ? 1 : 0)
-  const date = new Date()
-  date.setUTCDate(date.getUTCDate() + ((8 - date.getUTCDay()) % 7) + weeks * 7)
-  return date.toISOString().slice(0, 10)
-}
+import { expect, test, type Page } from '@playwright/test'
+import { bookThroughApi, firstOpenTime, mondayFor, SAM } from './helpers'
 
 async function chooseDate(page: Page, date: string) {
   await page.getByRole('button', { name: 'Pick a later date' }).click()
@@ -34,17 +20,6 @@ async function chooseFirstTime(page: Page): Promise<string> {
   const first = times(page).first()
   await first.check()
   return (await first.getAttribute('value')) ?? ''
-}
-
-async function bookThroughApi(request: APIRequestContext, startsAt: string): Promise<string> {
-  const response = await request.post('/api/bookings', { data: { serviceId: 1, startsAt, customer: SAM } })
-  expect(response.status()).toBe(201)
-  return ((await response.json()) as { cancelToken: string }).cancelToken
-}
-
-async function firstOpenTime(request: APIRequestContext, date: string): Promise<string> {
-  const response = await request.get(`/api/availability?serviceId=1&date=${date}`)
-  return ((await response.json()) as { startTimes: string[] }).startTimes[0] ?? ''
 }
 
 async function cancelOnPage(page: Page) {

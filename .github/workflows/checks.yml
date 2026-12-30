@@ -22,7 +22,7 @@ jobs:
       # Includes the tests that start a real PostgreSQL in a container.
       - run: ./mvnw --batch-mode --no-transfer-progress verify
 
-  customer-pages:
+  pages:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     defaults:

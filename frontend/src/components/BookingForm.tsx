@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { ApiError, bookJob, findOpenTimes, type Confirmation, type Service } from '../api/bookingApi'
+import { bookJob, findOpenTimes, type Confirmation, type Service } from '../api/bookingApi'
+import { ApiError } from '../api/http'
 import { FIELDS, fieldsToFix, NO_DETAILS, type CustomerField } from '../customerDetails'
 import { endOf, price, time, today } from '../format'
 import { useLoaded } from '../useLoaded'

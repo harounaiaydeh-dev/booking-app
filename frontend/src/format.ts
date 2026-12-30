@@ -44,15 +44,23 @@ export function isMorning(moment: string): boolean {
   return Number(moment.slice(11, 13)) < 12
 }
 
-/** “$80”, or “$79.50” when there are cents */
+/** “$80”, “$1,250”, or “$79.50” when there are cents */
 export function price(cents: number): string {
-  return `$${cents % 100 === 0 ? cents / 100 : (cents / 100).toFixed(2)}`
+  const digits = cents % 100 === 0 ? 0 : 2
+  return `$${(cents / 100).toLocaleString('en-CA', { minimumFractionDigits: digits, maximumFractionDigits: digits })}`
 }
 
 /** “3 hours 30 minutes” */
 export function duration(minutes: number): string {
   const hours = Math.floor(minutes / 60)
-  return [plural(hours, 'hour'), plural(minutes % 60, 'minute')].filter(Boolean).join(' ')
+  const parts = [
+    { count: hours, unit: 'hour' },
+    { count: minutes % 60, unit: 'minute' },
+  ]
+  return parts
+    .filter(({ count }) => count > 0)
+    .map(({ count, unit }) => plural(count, unit))
+    .join(' ')
 }
 
 export function endOf(startsAt: string, minutes: number): string {
@@ -63,8 +71,9 @@ export function endOf(startsAt: string, minutes: number): string {
   return `${startsAt.slice(0, 11)}${pad(Math.floor(end / 60))}:${pad(end % 60)}${startsAt.slice(16)}`
 }
 
-function plural(count: number, unit: string): string {
-  return count === 0 ? '' : `${count} ${unit}${count === 1 ? '' : 's'}`
+/** “1 job” or “3 jobs” */
+export function plural(count: number, unit: string): string {
+  return `${count} ${unit}${count === 1 ? '' : 's'}`
 }
 
 function datePart(date: string, part: Intl.DateTimeFormatOptions): string {

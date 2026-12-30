@@ -1,4 +1,6 @@
-/** Every call to the backend goes through this file, so the pages never deal with web requests directly. */
+/** Every call the customer’s pages make goes through this file, so they never deal with web requests directly. */
+
+import { call } from './http'
 
 export interface Service {
   id: number
@@ -26,19 +28,6 @@ export interface Confirmation extends Omit<Booking, 'status'> {
   cancelToken: string
 }
 
-/** The backend answered, and the answer was no. */
-export class ApiError extends Error {
-  readonly status: number
-  /** One entry for each field that is not valid, such as “customer.phone”. */
-  readonly fields: string[]
-
-  constructor(status: number, message: string, fields: string[]) {
-    super(message)
-    this.status = status
-    this.fields = fields
-  }
-}
-
 export function listServices(signal?: AbortSignal): Promise<Service[]> {
   return call('/api/services', { signal })
 }
@@ -63,17 +52,4 @@ export function findBooking(token: string, signal?: AbortSignal): Promise<Bookin
 
 export function cancelBooking(token: string): Promise<Booking> {
   return call(`/api/bookings/${encodeURIComponent(token)}/cancel`, { method: 'POST' })
-}
-
-async function call<T>(path: string, options: RequestInit): Promise<T> {
-  const response = await fetch(path, options)
-  if (response.ok) {
-    return (await response.json()) as T
-  }
-  const problem = (await response.json().catch(() => ({}))) as { detail?: string; errors?: Record<string, string> }
-  throw new ApiError(
-    response.status,
-    problem.detail ?? 'Something went wrong. Please try again.',
-    Object.keys(problem.errors ?? {}),
-  )
 }

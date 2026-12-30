@@ -1,0 +1,494 @@
+/* The detailer’s pages. Colours and shared parts are in styles.css. */
+
+.detailer-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 24px;
+}
+
+.detailer-header nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+  order: 1;
+  width: 100%;
+}
+
+.detailer-header a {
+  padding: 6px 0;
+  border-bottom: 3px solid transparent;
+  color: inherit;
+  font-weight: 600;
+  font-stretch: 100%;
+  text-decoration: none;
+}
+
+.detailer-header [aria-current] {
+  border-color: var(--towel);
+}
+
+.detailer-header button {
+  margin-left: auto;
+  font-weight: 400;
+  font-stretch: 100%;
+}
+
+.login {
+  max-width: 380px;
+}
+
+.filled {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.filled:hover:enabled {
+  background: var(--ink-hover);
+}
+
+/* Schedule */
+
+.day-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 28px;
+}
+
+.day-buttons input {
+  padding: 11px;
+  border: 1px solid var(--edge);
+  border-radius: 8px;
+  background: var(--paper);
+}
+
+.stops {
+  max-width: 680px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.stops li {
+  position: relative;
+  padding: 0 0 18px 34px;
+}
+
+.stops li::before {
+  position: absolute;
+  top: 4px;
+  left: 3px;
+  width: 17px;
+  height: 17px;
+  border: 3px solid var(--ink);
+  border-radius: 50%;
+  background: var(--towel);
+  content: '';
+}
+
+.stops li:not(:last-child)::after {
+  position: absolute;
+  top: 21px;
+  bottom: -4px;
+  left: 10.5px;
+  width: 2px;
+  background: var(--ink);
+  content: '';
+}
+
+.stops .completed::before {
+  background: var(--ink);
+}
+
+.stops .cancelled::before {
+  border-color: var(--edge);
+  background: var(--mist);
+}
+
+.stops .drive {
+  color: var(--soft);
+}
+
+.stops .drive::before {
+  top: 8px;
+  left: 7px;
+  width: 9px;
+  height: 9px;
+  border-width: 2px;
+  background: var(--mist);
+}
+
+.stops .drive:not(:last-child)::after {
+  top: 17px;
+  bottom: -8px;
+}
+
+.stop-time {
+  font-size: 18px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.stops .card {
+  margin-top: 6px;
+  padding: 16px;
+}
+
+.stops h2 {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.stops p {
+  margin: 0 0 4px;
+}
+
+.stops p,
+.stops h2 {
+  overflow-wrap: anywhere;
+}
+
+.stops a {
+  color: inherit;
+}
+
+.cancelled .card {
+  border-style: dashed;
+  background: none;
+  color: var(--soft);
+}
+
+.progress {
+  margin-top: 12px;
+}
+
+.progress b:focus {
+  outline: none;
+}
+
+/* Panels */
+
+.panels {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: 20px;
+}
+
+.panels section {
+  margin: 0;
+}
+
+.save {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.save-result {
+  font-weight: 600;
+}
+
+.service-editor {
+  display: grid;
+  grid-template-columns: 130px minmax(0, 1fr);
+  gap: 10px 14px;
+  padding: 16px 0;
+  border-top: 1px solid var(--line);
+}
+
+.service-editor:first-of-type {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.service-editor > b {
+  font-size: 18px;
+}
+
+.service-editor > b,
+.service-editor > .save {
+  grid-column: 1 / -1;
+}
+
+.service-editor .field {
+  margin: 0;
+}
+
+.with-unit {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 5px;
+}
+
+.with-unit input {
+  width: 100px;
+  min-width: 0;
+  margin: 0;
+}
+
+.weekday {
+  display: grid;
+  gap: 8px 12px;
+  align-items: center;
+  padding: 7px 0;
+  border-top: 1px solid var(--line);
+}
+
+.weekday > label {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-weight: 600;
+}
+
+.weekday > :not(label) {
+  padding-left: 29px;
+}
+
+.weekday [type='checkbox'] {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--ink);
+}
+
+.weekday [type='time'] {
+  padding: 7px 8px;
+  border: 1px solid var(--edge);
+  border-radius: 6px;
+  background: var(--paper);
+}
+
+.weekday [aria-invalid='true'] {
+  border-color: var(--red);
+}
+
+.weekday .problem {
+  display: block;
+}
+
+.weekday + .save {
+  margin-top: 14px;
+}
+
+.days-off {
+  margin: 0 0 14px;
+  padding: 0;
+  list-style: none;
+}
+
+.days-off li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 0;
+  border-top: 1px solid var(--line);
+}
+
+.days-off li:first-child {
+  border-top: 0;
+}
+
+.days-off ~ .field input {
+  max-width: 220px;
+}
+
+/* Dashboard */
+
+.panels p.figure {
+  margin: 0;
+  font-size: 44px;
+  font-weight: 800;
+  font-stretch: 112%;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+
+.chart {
+  position: relative;
+  height: 210px;
+  margin-top: 40px;
+}
+
+.grid-line {
+  position: absolute;
+  right: 0;
+  left: 58px;
+  border-top: 1px solid var(--line);
+}
+
+.grid-line span {
+  position: absolute;
+  top: -10px;
+  right: calc(100% + 8px);
+  color: var(--soft);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.bars {
+  position: absolute;
+  inset: 0 0 0 58px;
+  display: flex;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bars li {
+  position: relative;
+  display: flex;
+  flex: 1;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.bars i {
+  width: min(24px, 62%);
+  border-radius: 4px 4px 0 0;
+  background: var(--focus);
+}
+
+.bars li:hover i,
+.bars li:focus-visible i {
+  background: var(--ink);
+}
+
+.tooltip {
+  position: absolute;
+  z-index: 1;
+  display: none;
+  padding: 5px 9px;
+  border-radius: 5px;
+  background: var(--ink);
+  color: var(--paper);
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.bars li:hover .tooltip,
+.bars li:focus-visible .tooltip {
+  display: block;
+}
+
+/* Keeps the first and last tooltips inside the card. */
+.bars li:first-child .tooltip {
+  left: 0;
+}
+
+.bars li:last-child .tooltip {
+  right: 0;
+}
+
+.months {
+  display: flex;
+  margin: 6px 0 0 58px;
+  color: var(--soft);
+  font-size: 13px;
+}
+
+.months span {
+  flex: 1 1 0;
+  min-width: 0;
+  text-align: center;
+}
+
+details {
+  margin-top: 16px;
+}
+
+summary {
+  cursor: pointer;
+  text-decoration: underline;
+}
+
+th,
+td {
+  padding: 3px 24px 3px 0;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+  text-align: left;
+}
+
+.popular {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 12px 14px;
+  align-items: center;
+  margin: 0;
+}
+
+.popular div {
+  display: contents;
+}
+
+.popular dt {
+  font-weight: 600;
+}
+
+.popular dd {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.popular i {
+  height: 18px;
+  border-radius: 0 4px 4px 0;
+  background: var(--focus);
+}
+
+@media (max-width: 819px) {
+  .months span:nth-child(even) {
+    visibility: hidden;
+  }
+}
+
+@media (min-width: 820px) {
+  .detailer-header nav {
+    order: 0;
+    width: auto;
+  }
+
+  .panels {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .wide {
+    grid-column: 1 / -1;
+  }
+
+  .service-editor {
+    grid-template-columns: minmax(0, 1fr) 150px 180px 190px;
+  }
+
+  .service-editor > b,
+  .service-editor > .save {
+    grid-column: auto;
+    align-self: start;
+  }
+
+  .service-editor > b {
+    margin-top: 38px;
+  }
+
+  .service-editor > .save {
+    margin-top: 29px;
+  }
+
+  .weekday {
+    grid-template-columns: 130px minmax(0, 1fr);
+  }
+
+  .weekday > :not(label) {
+    padding-left: 0;
+  }
+}

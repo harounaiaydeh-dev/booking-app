@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { ApiError, cancelBooking, findBooking, type Booking } from '../api/bookingApi'
+import { cancelBooking, findBooking, type Booking } from '../api/bookingApi'
+import { ApiError } from '../api/http'
 import { JobTimes } from '../components/JobTimes'
 import { PageTitle } from '../components/PageTitle'
 import { TryAgain } from '../components/TryAgain'

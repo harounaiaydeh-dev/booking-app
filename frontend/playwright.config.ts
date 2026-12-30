@@ -1,5 +1,8 @@
 import { defineConfig, devices } from '@playwright/test'
 
+// The detailer’s login comes from the same file that the backend reads.
+process.loadEnvFile('../.env')
+
 /** The tests use the real backend and database. Start the database first with “docker compose up”. */
 export default defineConfig({
   testDir: 'e2e',
