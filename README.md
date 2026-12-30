@@ -4,7 +4,7 @@ A web app where customers book a mobile car detailer and the detailer runs the d
 
 [![Checks](https://github.com/harounaiaydeh-dev/booking-app/actions/workflows/checks.yml/badge.svg)](https://github.com/harounaiaydeh-dev/booking-app/actions/workflows/checks.yml)
 
-> **Status:** in progress. Customers can book and cancel on the web pages. The detailer’s pages come next. The [roadmap](#roadmap) shows what is finished.
+> **Status:** in progress. Customers can book and cancel, and the detailer can run the business from their own pages. Putting it online comes next. The [roadmap](#roadmap) shows what is finished.
 
 ## The problem
 
@@ -46,7 +46,7 @@ The backend follows Clean Architecture. Dependencies point inwards only, towards
 config              connects the parts
   adapter.web           REST controllers
   adapter.persistence   PostgreSQL
-  adapter.security      random cancel tokens
+  adapter.security      login and random cancel tokens
     application         one class per use case, and the interfaces it needs
       domain            booking rules in plain Java
 ```
@@ -58,10 +58,12 @@ Good places to start reading:
 - [`BookJob`](backend/src/main/java/com/detailbooking/application/BookJob.java) is the use case for making a booking.
 - [`JpaBookings`](backend/src/main/java/com/detailbooking/adapter/persistence/JpaBookings.java) prevents double bookings.
 - [`BookingForm`](frontend/src/components/BookingForm.tsx) is the page where a customer books. All its calls to the backend go through [`bookingApi`](frontend/src/api/bookingApi.ts).
+- [`BusinessStats`](backend/src/main/java/com/detailbooking/domain/BusinessStats.java) works out the dashboard figures.
+- [`SecurityConfig`](backend/src/main/java/com/detailbooking/adapter/security/SecurityConfig.java) keeps everyone else out of the detailer’s pages.
 
 | Purpose | Tool |
 |---------|------|
-| Backend | Java 21, Spring Boot 4 |
+| Backend | Java 21, Spring Boot 4, Spring Security |
 | Database | PostgreSQL, with Flyway for schema changes |
 | Frontend | React, TypeScript, Vite |
 | Tests | JUnit, Testcontainers, ArchUnit, Playwright |
@@ -73,28 +75,35 @@ The booking rules do not depend on the web or the database. They are tested on t
 
 ## API
 
-| Method | Path | Who | What it does | Ready |
-|--------|------|-----|--------------|-------|
-| `GET` | `/api/services` | Anyone | Lists services with price and length | Yes |
-| `GET` | `/api/availability?serviceId=1&date=2027-05-03` | Anyone | Lists open times | Yes |
-| `POST` | `/api/bookings` | Anyone | Creates a booking | Yes |
-| `GET` | `/api/bookings/{token}` | Customer with the link | Shows a booking | Yes |
-| `POST` | `/api/bookings/{token}/cancel` | Customer with the link | Cancels a booking | Yes |
-| `POST` | `/api/admin/login` | Detailer | Logs in | |
-| `GET` | `/api/admin/schedule?date=2027-05-03` | Detailer | Lists the day’s jobs | |
-| `POST` | `/api/admin/bookings/{id}/complete` | Detailer | Marks a job as completed | |
-| `PUT` | `/api/admin/services/{id}` | Detailer | Changes a service’s price and length | |
-| `PUT` | `/api/admin/hours` | Detailer | Sets working hours and days off | |
-| `GET` | `/api/admin/stats` | Detailer | Returns the dashboard figures | |
+| Method | Path | Who | What it does |
+|--------|------|-----|--------------|
+| `GET` | `/api/services` | Anyone | Lists services with price and length |
+| `GET` | `/api/availability?serviceId=1&date=2027-05-03` | Anyone | Lists open times |
+| `POST` | `/api/bookings` | Anyone | Creates a booking |
+| `GET` | `/api/bookings/{token}` | Customer with the link | Shows a booking |
+| `POST` | `/api/bookings/{token}/cancel` | Customer with the link | Cancels a booking |
+| `POST` | `/api/admin/login` | Anyone | Logs the detailer in |
+| `POST` | `/api/admin/logout` | Detailer | Logs out |
+| `GET` | `/api/admin/session` | Detailer | Confirms that the login is still valid |
+| `GET` | `/api/admin/schedule?date=2027-05-03` | Detailer | Lists the day’s jobs |
+| `POST` | `/api/admin/bookings/{id}/complete` | Detailer | Marks a job as completed |
+| `PUT` | `/api/admin/services/{id}` | Detailer | Changes a service’s price and length |
+| `GET` | `/api/admin/hours` | Detailer | Shows the working hours and days off |
+| `PUT` | `/api/admin/hours` | Detailer | Sets the working hours for the week |
+| `PUT` | `/api/admin/days-off/{date}` | Detailer | Adds a day off, and says how many jobs are already booked |
+| `DELETE` | `/api/admin/days-off/{date}` | Detailer | Removes a day off |
+| `GET` | `/api/admin/stats` | Detailer | Returns the dashboard figures |
 
 When a request is refused, the status code says why:
 
 | Status | Meaning |
 |--------|---------|
 | `400` | A detail is missing or not valid. The response names each one. |
-| `404` | The service does not exist, or the booking link is not valid. |
-| `409` | The time has just been taken, so the page can ask the customer to choose another. When cancelling: the booking is already cancelled, or the job has started. |
-| `422` | The time is in the past, outside working hours or not one of the start times. |
+| `401` | The detailer is not logged in, or the login is wrong. |
+| `403` | The change did not come from the app’s own pages. |
+| `404` | The service or job does not exist, or the booking link is not valid. |
+| `409` | The time has just been taken, so the page can ask the customer to choose another. When cancelling: the booking is already cancelled, or the job has started. When completing: the job is cancelled, already completed or has not started. |
+| `422` | The time is in the past, outside working hours or not one of the start times. For a day off: customers cannot book that date anyway. |
 
 ## Preventing double bookings
 
@@ -134,12 +143,18 @@ The two biggest decisions have their own pages: [Clean Architecture](docs/decisi
 - **Bookings open one year ahead.** This is a setting, like the travel time and the time between starts.
 - **The price is saved with the booking.** Changing a service’s price later must not change past revenue.
 - **Times are stored with a time zone and shown in Toronto time.** Opening hours stay correct when the clocks change.
+- **Revenue counts completed jobs only,** in the month the job took place. The dashboard covers the last 12 months.
+- **A repeat customer has more than one completed job.** Customers have no account, so they are recognised by email address.
+- **A new day off keeps the jobs already booked.** The page tells the detailer how many there are, because only a phone call can settle those.
+- **The login is a session cookie, not a token kept by the page.** Code running in the page cannot read the cookie, and logging out ends the session at once.
 - **One detailer first.** The table already has a `detailer_id`, so more can be added later.
 
 ## Privacy and security
 
 - Customer names, phone numbers and addresses appear only on the detailer’s pages.
 - Passwords are hashed. Secrets come from environment variables and are never committed.
+- Every address under `/api/admin` needs a login, including any added later.
+- The login cookie is not sent along with requests that other sites start, and each change also needs a token that only the app’s own pages can read.
 - Cancel links use a long random token, not the booking number.
 - The public demo uses made-up customers.
 
@@ -151,11 +166,10 @@ The two biggest decisions have their own pages: [Clean Architecture](docs/decisi
 - **Clock changes:** opening hours stay correct on the days the clocks change.
 - **Bad input:** missing details, impossible dates and text the database cannot store are refused with a clear message.
 - **Customer pages:** a real browser books, cancels, meets a time that was just taken and loses its connection, at computer and phone size.
-- **Architecture:** the booking rules never depend on the web, the database or Spring.
-
-Planned with the features they cover:
-- **Access:** customers cannot open the detailer’s pages.
+- **Access:** every detailer address refuses visitors who are not logged in, and changes that another site tries to trigger.
 - **Dashboard:** totals match a small set of bookings added up by hand.
+- **Detailer pages:** a real browser logs in and out, completes a job, changes a price, corrects working hours and adds a day off.
+- **Architecture:** the booking rules never depend on the web, the database or Spring.
 
 Database tests run against a real PostgreSQL in a container, because the overlap rule does not exist in simpler test databases.
 
@@ -164,7 +178,7 @@ Database tests run against a real PostgreSQL in a container, because the overlap
 - [x] **Milestone 1, one booking:** project setup, services, availability, creating a booking, the overlap rule
 - [x] **Milestone 2, tests:** booking rules, the 20-requests test, automatic checks on every push
 - [x] **Milestone 3, customer page:** pick a service and time, book, cancel with a link
-- [ ] **Milestone 4, detailer pages:** login, daily schedule, services and hours, dashboard
+- [x] **Milestone 4, detailer pages:** login, daily schedule, services and hours, dashboard
 - [ ] **Milestone 5, live:** Docker, AWS, a demo with sample data, screenshots in this file
 
 ### Later goals
@@ -172,12 +186,13 @@ Database tests run against a real PostgreSQL in a container, because the overlap
 2. Reminder emails
 3. Driving times from a maps service
 4. More than one detailer
+5. Cancelling a job from the detailer’s pages, for bad weather or illness
 
 ## Setup
 
 You need Java 21, Node.js 22 and Docker.
 
-1. Create your settings file, then choose your own password in it:
+1. Create your settings file, then choose your own passwords in it:
 
    ```bash
    cp .env.example .env
@@ -200,6 +215,8 @@ You need Java 21, Node.js 22 and Docker.
    ```bash
    cd frontend && npm install && npm run dev
    ```
+
+The detailer’s pages are at `http://localhost:5173/detailer`. Log in with the email and password from your `.env` file.
 
 The app starts with three example services and working hours from Monday to Saturday, 9:00 to 17:00.
 
