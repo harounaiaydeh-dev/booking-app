@@ -10,6 +10,7 @@ import com.detailbooking.application.port.Schedules;
 import com.detailbooking.application.port.ServiceCatalog;
 import com.detailbooking.domain.BookingRules;
 import java.time.Clock;
+import java.time.ZoneId;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -20,6 +21,11 @@ class UseCaseConfig {
     @Bean
     Clock clock() {
         return Clock.systemUTC();
+    }
+
+    @Bean
+    ZoneId detailerZone(BookingProperties settings) {
+        return settings.timeZone();
     }
 
     @Bean

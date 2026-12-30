@@ -23,6 +23,11 @@ class ArchitectureTest {
             .should().onlyDependOnClassesThat().resideInAnyPackage("..application..", "..domain..", "java..");
 
     @ArchTest
+    static final ArchRule web_does_not_reach_the_database = noClasses()
+            .that().resideInAPackage("..adapter.web..")
+            .should().dependOnClassesThat().resideInAnyPackage("..adapter.persistence..", "..config..");
+
+    @ArchTest
     static final ArchRule database_does_not_reach_the_web = noClasses()
             .that().resideInAPackage("..adapter.persistence..")
             .should().dependOnClassesThat().resideInAnyPackage("..adapter.web..", "..config..");
