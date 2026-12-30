@@ -2,7 +2,9 @@
 
 A web app where customers book a mobile car detailer and the detailer runs the day from one schedule.
 
-> **Status:** planned. The [roadmap](#roadmap) shows what is finished.
+[![Checks](https://github.com/harounaiaydeh-dev/booking-app/actions/workflows/checks.yml/badge.svg)](https://github.com/harounaiaydeh-dev/booking-app/actions/workflows/checks.yml)
+
+> **Status:** in progress. The booking API works and is tested. The web pages come next. The [roadmap](#roadmap) shows what is finished.
 
 ## The problem
 
@@ -36,36 +38,62 @@ This app shows customers only the times that really work. It also stops two peop
 
 ```
 Browser (React)  ->  REST API (Spring Boot)  ->  PostgreSQL
-                          controller
-                          service        (booking rules)
-                          repository     (database access)
 ```
+
+The backend follows Clean Architecture. Dependencies point inwards only, towards the booking rules:
+
+```
+config              connects the parts
+  adapter.web           REST controllers
+  adapter.persistence   PostgreSQL
+  adapter.security      random cancel tokens
+    application         one class per use case, and the interfaces it needs
+      domain            booking rules in plain Java
+```
+
+The use cases define the interfaces they need, such as `BookingStore`, and the database code implements them. A [test](backend/src/test/java/com/detailbooking/ArchitectureTest.java) fails the build if an inner layer ever depends on an outer one.
+
+Good places to start reading:
+- [`BookingRules`](backend/src/main/java/com/detailbooking/domain/BookingRules.java) decides when a job can start.
+- [`BookJob`](backend/src/main/java/com/detailbooking/application/BookJob.java) is the use case for making a booking.
+- [`JpaBookings`](backend/src/main/java/com/detailbooking/adapter/persistence/JpaBookings.java) prevents double bookings.
 
 | Purpose | Tool |
 |---------|------|
-| Backend | Java, Spring Boot |
+| Backend | Java 21, Spring Boot 4 |
 | Database | PostgreSQL, with Flyway for schema changes |
 | Frontend | React, TypeScript |
-| Tests | JUnit, Testcontainers |
+| Tests | JUnit, Testcontainers, ArchUnit |
 | Packaging | Docker |
 | Automation | GitHub Actions |
 | Hosting | AWS |
 
-The booking rules live in the service layer and do not depend on the web or the database. They can be tested on their own.
+The booking rules do not depend on the web or the database. They are tested on their own.
 
 ## API
 
-| Method | Path | Who | What it does |
-|--------|------|-----|--------------|
-| `GET` | `/api/services` | Anyone | Lists services with price and length |
-| `GET` | `/api/availability?serviceId=1&date=2027-05-03` | Anyone | Lists open times |
-| `POST` | `/api/bookings` | Anyone | Creates a booking |
-| `POST` | `/api/bookings/{token}/cancel` | Customer with the link | Cancels a booking |
-| `GET` | `/api/admin/schedule?date=2027-05-03` | Detailer | Lists the day’s jobs |
-| `POST` | `/api/admin/bookings/{id}/complete` | Detailer | Marks a job as completed |
-| `GET` | `/api/admin/stats` | Detailer | Returns the dashboard figures |
+| Method | Path | Who | What it does | Ready |
+|--------|------|-----|--------------|-------|
+| `GET` | `/api/services` | Anyone | Lists services with price and length | Yes |
+| `GET` | `/api/availability?serviceId=1&date=2027-05-03` | Anyone | Lists open times | Yes |
+| `POST` | `/api/bookings` | Anyone | Creates a booking | Yes |
+| `GET` | `/api/bookings/{token}` | Customer with the link | Shows a booking | |
+| `POST` | `/api/bookings/{token}/cancel` | Customer with the link | Cancels a booking | |
+| `POST` | `/api/admin/login` | Detailer | Logs in | |
+| `GET` | `/api/admin/schedule?date=2027-05-03` | Detailer | Lists the day’s jobs | |
+| `POST` | `/api/admin/bookings/{id}/complete` | Detailer | Marks a job as completed | |
+| `PUT` | `/api/admin/services/{id}` | Detailer | Changes a service’s price and length | |
+| `PUT` | `/api/admin/hours` | Detailer | Sets working hours and days off | |
+| `GET` | `/api/admin/stats` | Detailer | Returns the dashboard figures | |
 
-A time that has just been taken returns `409 Conflict`, so the page can ask the customer to choose another.
+When a booking cannot be made, the status code says why:
+
+| Status | Meaning |
+|--------|---------|
+| `400` | A detail is missing or not valid. The response names each one. |
+| `404` | The service does not exist. |
+| `409` | The time has just been taken, so the page can ask the customer to choose another. |
+| `422` | The time is in the past, outside working hours or not one of the start times. |
 
 ## Preventing double bookings
 
@@ -83,7 +111,7 @@ CREATE TABLE booking (
     blocked_until TIMESTAMPTZ NOT NULL,
     status        TEXT        NOT NULL,
     CHECK (blocked_until > starts_at),
-    EXCLUDE USING gist (
+    CONSTRAINT booking_no_overlap EXCLUDE USING gist (
         detailer_id WITH =,
         tstzrange(starts_at, blocked_until) WITH &&
     ) WHERE (status <> 'CANCELLED')
@@ -92,11 +120,17 @@ CREATE TABLE booking (
 
 `blocked_until` is the end of the job plus travel time. A job may start at the exact moment the previous block ends. Cancelled bookings are ignored, so their time opens up again.
 
+The rule alone is safe, but not always polite. When bookings race, PostgreSQL can end the tie with a deadlock error, which the customer would see as a crash. The app therefore saves bookings for one detailer one at a time. The [measurements](docs/decisions/0002-preventing-double-bookings.md) show the difference.
+
 This table shows only the columns the rule needs. The full table also stores the service, the price at the time of booking and the customer.
 
 ## Decisions
 
+The two biggest decisions have their own pages: [Clean Architecture](docs/decisions/0001-clean-architecture.md) and [preventing double bookings](docs/decisions/0002-preventing-double-bookings.md).
+
 - **Travel time is a fixed buffer.** It is simple and easy to explain. Real driving times from a maps service are a later goal.
+- **Jobs start on the half hour and end by closing time.** The drive home may run past closing time.
+- **Bookings open one year ahead.** This is a setting, like the travel time and the time between starts.
 - **The price is saved with the booking.** Changing a service’s price later must not change past revenue.
 - **Times are stored with a time zone and shown in Toronto time.** Opening hours stay correct when the clocks change.
 - **One detailer first.** The table already has a `detailer_id`, so more can be added later.
@@ -112,8 +146,12 @@ This table shows only the columns the rule needs. The full table also stores the
 
 - **Booking rules:** opening hours, days off, travel time and jobs that end exactly when the next begins.
 - **Double booking:** 20 requests for the same time are sent at once. Exactly one succeeds and 19 receive `409`.
-- **Cancelling:** a cancelled time can be booked again.
 - **Clock changes:** opening hours stay correct on the days the clocks change.
+- **Bad input:** missing details, impossible dates and text the database cannot store are refused with a clear message.
+- **Architecture:** the booking rules never depend on the web, the database or Spring.
+
+Planned with the features they cover:
+- **Cancelling:** a cancelled time can be booked again. The database rule is already tested.
 - **Access:** customers cannot open the detailer’s pages.
 - **Dashboard:** totals match a small set of bookings added up by hand.
 
@@ -121,8 +159,8 @@ Database tests run against a real PostgreSQL in a container, because the overlap
 
 ## Roadmap
 
-- [ ] **Milestone 1, one booking:** project setup, services, availability, creating a booking, the overlap rule
-- [ ] **Milestone 2, tests:** booking rules, the 20-requests test, automatic checks on every push
+- [x] **Milestone 1, one booking:** project setup, services, availability, creating a booking, the overlap rule
+- [x] **Milestone 2, tests:** booking rules, the 20-requests test, automatic checks on every push
 - [ ] **Milestone 3, customer page:** pick a service and time, book, cancel with a link
 - [ ] **Milestone 4, detailer pages:** login, daily schedule, services and hours, dashboard
 - [ ] **Milestone 5, live:** Docker, AWS, a demo with sample data, screenshots in this file
@@ -135,7 +173,47 @@ Database tests run against a real PostgreSQL in a container, because the overlap
 
 ## Setup
 
-Setup steps are added here in Milestone 1, once there is something to run.
+You need Java 21 and Docker.
+
+1. Create your settings file, then choose your own password in it:
+
+   ```bash
+   cp .env.example .env
+   ```
+
+2. Start the database:
+
+   ```bash
+   docker compose up --detach --wait
+   ```
+
+3. Start the app at `http://localhost:8080`:
+
+   ```bash
+   cd backend && ./mvnw spring-boot:run
+   ```
+
+4. In another terminal, list the services:
+
+   ```bash
+   curl http://localhost:8080/api/services
+   ```
+
+The app starts with three example services and working hours from Monday to Saturday, 9:00 to 17:00.
+
+### Running the tests
+
+From the `backend` folder, run the fast tests, which take a few seconds and need no database:
+
+```bash
+./mvnw test
+```
+
+Run every test, including those that start a real PostgreSQL in Docker:
+
+```bash
+./mvnw verify
+```
 
 ## Author
 
