@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { findStats, type Stats } from '../api/detailerApi'
 import { Photo } from '../car/Photo'
 import { SIDE_DIRTY } from '../car/pictures'
@@ -54,27 +55,32 @@ function Figures({ stats }: { stats: Stats }) {
   const total = price(stats.revenue.reduce((sum, { cents }) => sum + cents, 0))
   return (
     <div className="figures">
-      {/* The number of digits decides how large they can be. */}
-      <section className="revenue" style={cssVariables({ '--digits': total.length })}>
-        <h2>Revenue from completed jobs</h2>
-        <b>{total}</b>
-      </section>
-      <section>
-        <h2>Repeat customers</h2>
-        <b>{percent(stats.repeatCustomers, stats.customers)}</b>
-        <p>
-          {stats.repeatCustomers} of {plural(stats.customers, 'customer')} had more than one job.
-        </p>
-      </section>
-      <section>
-        <h2>Cancelled bookings</h2>
-        <b>{percent(stats.cancelledBookings, stats.bookings)}</b>
-        <p>
-          {stats.cancelledBookings} of {plural(stats.bookings, 'booking')} {wasOrWere(stats.cancelledBookings)}{' '}
-          cancelled.
-        </p>
-      </section>
+      <Figure title="Revenue from completed jobs" value={total} className="revenue" />
+      <Figure title="Repeat customers" value={percent(stats.repeatCustomers, stats.customers)}>
+        {stats.repeatCustomers} of {plural(stats.customers, 'customer')} had more than one job.
+      </Figure>
+      <Figure title="Cancelled bookings" value={percent(stats.cancelledBookings, stats.bookings)}>
+        {stats.cancelledBookings} of {plural(stats.bookings, 'booking')} {wasOrWere(stats.cancelledBookings)} cancelled.
+      </Figure>
     </div>
+  )
+}
+
+interface FigureProps {
+  title: string
+  value: string
+  className?: string
+  children?: ReactNode
+}
+
+function Figure({ title, value, className, children }: FigureProps) {
+  return (
+    // A longer value gets a smaller size, so it always fits. Short ones share one size.
+    <section className={className} style={cssVariables({ '--length': Math.max(value.length, 3) })}>
+      <h2>{title}</h2>
+      <b>{value}</b>
+      {children && <p>{children}</p>}
+    </section>
   )
 }
 

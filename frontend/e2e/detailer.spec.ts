@@ -200,6 +200,18 @@ test('the dashboard shows the figures, and says so when there are none', async (
   await expect(page.getByText('Jul: $3,120.50')).toBeVisible()
   await expectNoSidewaysScrolling(page)
 
+  // The longest percentage must not run into the text beside it, and the last month’s label must stay on the page.
+  stats = {
+    ...stats,
+    repeatCustomers: stats.customers,
+    revenue: months.map((month) => ({ month, cents: month === '2027-12' ? 1_250_000 : 48_000 })),
+  }
+  await page.reload()
+  const longest = page.getByText('100%')
+  expect(await longest.evaluate((figure) => figure.scrollWidth - figure.clientWidth)).toBeLessThanOrEqual(0)
+  const label = page.getByRole('listitem', { name: 'December' }).getByText('$12,500').first()
+  expect(await label.evaluate((text) => text.getBoundingClientRect().right - window.innerWidth)).toBeLessThanOrEqual(0)
+
   stats = {
     ...stats,
     revenue: months.map((month) => ({ month, cents: 0 })),

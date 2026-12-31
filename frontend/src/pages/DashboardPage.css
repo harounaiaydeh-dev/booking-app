@@ -39,7 +39,7 @@
     display: block;
     margin: 6px 0 8px -0.03em;
     font-weight: 800;
-    font-size: clamp(56px, 7.2vw, 136px);
+    font-size: clamp(54px, calc(21.6vw / var(--length)), 136px);
     line-height: 1;
     letter-spacing: -0.05em;
   }
@@ -60,7 +60,7 @@
     }
 
     b {
-      font-size: min(calc(57vw / var(--digits)), 21svh);
+      font-size: min(calc(57vw / var(--length)), 21svh);
     }
   }
 }
@@ -143,11 +143,12 @@
       white-space: nowrap;
     }
 
-    &:first-child .tooltip {
+    /* At both ends, the text stays inside the chart. */
+    &:first-child :is(b, .tooltip) {
       left: 0;
     }
 
-    &:last-child .tooltip {
+    &:last-child :is(b, .tooltip) {
       right: 0;
     }
 
@@ -301,7 +302,7 @@
         grid-column: 1;
         align-self: center;
         margin: 0 0 0 -0.03em;
-        font-size: min(7.3vw, 16svh);
+        font-size: min(calc(21.9vw / var(--length)), 16svh);
       }
 
       h2,
@@ -325,7 +326,7 @@
     }
 
     b {
-      font-size: 11vw;
+      font-size: calc(33vw / var(--length));
     }
 
     p {
@@ -333,7 +334,7 @@
     }
 
     .revenue b {
-      font-size: calc(119vw / var(--digits));
+      font-size: calc(119vw / var(--length));
     }
   }
 
@@ -371,7 +372,7 @@
     }
 
     b {
-      font-size: 17vw;
+      font-size: calc(51vw / var(--length));
     }
 
     p {
@@ -383,7 +384,7 @@
     }
 
     .revenue b {
-      font-size: calc(152vw / var(--digits));
+      font-size: calc(152vw / var(--length));
     }
   }
 
