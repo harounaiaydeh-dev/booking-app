@@ -5,9 +5,9 @@ import { NumberPlate, ON_SIDE } from '../car/NumberPlate'
 import { Photo } from '../car/Photo'
 import { MUDDY_PLATE, SIDE_CLEAN, WIDE } from '../car/pictures'
 import { WipedCar } from '../car/WipedCar'
-import { Brand } from '../components/Brand'
 import { CancelBooking } from '../components/CancelBooking'
 import { PageTitle } from '../components/PageTitle'
+import { TopBar } from '../components/TopBar'
 import { TryAgain } from '../components/TryAgain'
 import { dateOf, duration, fullDate, minutesOf, plateDate, price, time } from '../format'
 import { useLoaded } from '../useLoaded'
@@ -138,7 +138,7 @@ function Layout({ car, picture, title, children }: LayoutProps) {
   return (
     <main className={`customer-page booking-page ${car}`}>
       <div className="scene">
-        <Brand />
+        <TopBar />
         <div className="car">{picture}</div>
         <PageTitle>{title}</PageTitle>
       </div>

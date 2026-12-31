@@ -1,8 +1,11 @@
-import { useEffect, useState } from 'react'
+import { createContext, useEffect, useState } from 'react'
 import { fade, type Look } from './fade'
 
-/** Goes to another page. The second argument is for what has to change together with it. */
-export type GoTo = (path: string, change?: () => void) => void
+/** Goes to another page, or to a part of one, such as “/#work”. The second argument is for what has to change together with it. */
+export type GoTo = (to: string, change?: () => void) => void
+
+/** Lets a link anywhere on the page use it. */
+export const GoToContext = createContext<GoTo>(() => {})
 
 /** The address of the page, and a way to go to another one. There are few enough to do without a routing library. */
 export function usePath(): [path: string, goTo: GoTo] {
@@ -11,6 +14,10 @@ export function usePath(): [path: string, goTo: GoTo] {
   useEffect(() => {
     const followBackButton = (event: PopStateEvent) => {
       const newPath = window.location.pathname
+      // Only another part of the same page. The browser scrolls there itself.
+      if (newPath === path) {
+        return
+      }
       const follow = () => setPath(newPath)
       // Some browsers already move the page themselves, for example when it is swiped back.
       if (event.hasUAVisualTransition) {
@@ -23,10 +30,11 @@ export function usePath(): [path: string, goTo: GoTo] {
     return () => window.removeEventListener('popstate', followBackButton)
   }, [path])
 
-  function goTo(newPath: string, change?: () => void) {
+  function goTo(to: string, change?: () => void) {
+    const newPath = new URL(to, window.location.href).pathname
     fade(() => {
-      window.history.pushState(null, '', newPath)
-      window.scrollTo(0, 0)
+      window.history.pushState(null, '', to)
+      window.scrollTo({ top: 0, behavior: 'instant' })
       setPath(newPath)
       change?.()
     }, lookOf(path, newPath))

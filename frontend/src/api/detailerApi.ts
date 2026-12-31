@@ -1,6 +1,6 @@
 /** Every call the detailer’s pages make. They all need a login, except logging in itself. */
 
-import type { Customer } from './bookingApi'
+import type { Customer, Service, WeeklyHours } from './bookingApi'
 import { ApiError, call } from './http'
 
 export interface Job {
@@ -13,12 +13,6 @@ export interface Job {
   status: 'CONFIRMED' | 'COMPLETED' | 'CANCELLED'
   customer: Customer
 }
-
-export const WEEKDAYS = ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY', 'SUNDAY'] as const
-export type Weekday = (typeof WEEKDAYS)[number]
-
-/** Times are “09:00”. A weekday that is missing is a closed day. */
-export type WeeklyHours = Partial<Record<Weekday, { opensAt: string; closesAt: string }>>
 
 export interface Schedule {
   hours: WeeklyHours
@@ -72,8 +66,8 @@ export function completeJob(id: number): Promise<void> {
   return change('POST', `/bookings/${id}/complete`)
 }
 
-export function changeService(id: number, priceCents: number, durationMinutes: number): Promise<void> {
-  return change('PUT', `/services/${id}`, { priceCents, durationMinutes })
+export function changeService(id: number, service: Omit<Service, 'id' | 'name'>): Promise<void> {
+  return change('PUT', `/services/${id}`, service)
 }
 
 export function findSchedule(signal?: AbortSignal): Promise<Schedule> {

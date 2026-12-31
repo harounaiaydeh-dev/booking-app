@@ -8,6 +8,7 @@ import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
+import java.util.Optional;
 
 /**
  * Decides when a job can start.
@@ -33,6 +34,15 @@ public record BookingRules(ZoneId zone, Duration startInterval, Duration travelT
                 .toList();
     }
 
+    /** The first time a customer can choose on any date, if there is one. */
+    public Optional<Instant> firstOpenStart(
+            Duration jobLength, WeeklySchedule schedule, Collection<TimeBlock> booked, Instant now) {
+        return dateOf(now)
+                .datesUntil(lastDate(now).plusDays(1))
+                .flatMap(date -> openStarts(date, jobLength, schedule, booked, now).stream())
+                .findFirst();
+    }
+
     /**
      * Refuses a start time that {@link #openStarts} would never offer. It does not look at other bookings: only the
      * database can answer that safely when two customers book at once.
@@ -54,8 +64,7 @@ public record BookingRules(ZoneId zone, Duration startInterval, Duration travelT
 
     /** Whether a date is between today and the furthest day that can be booked. */
     public boolean acceptsBookingsOn(LocalDate date, Instant now) {
-        var today = dateOf(now);
-        return !date.isBefore(today) && !date.isAfter(today.plusDays(maxDaysAhead));
+        return !date.isBefore(dateOf(now)) && !date.isAfter(lastDate(now));
     }
 
     /** From midnight to midnight, local time. */
@@ -68,6 +77,11 @@ public record BookingRules(ZoneId zone, Duration startInterval, Duration travelT
     public TimeBlock windowFor(LocalDate date) {
         var day = dayOf(date);
         return new TimeBlock(day.start(), day.end().plus(travelTime));
+    }
+
+    /** Covers every block that any new job could need. */
+    public TimeBlock bookableWindow(Instant now) {
+        return new TimeBlock(now, windowFor(lastDate(now)).end());
     }
 
     private List<Instant> possibleStarts(LocalDate date, Duration jobLength, WeeklySchedule schedule, Instant now) {
@@ -86,6 +100,10 @@ public record BookingRules(ZoneId zone, Duration startInterval, Duration travelT
             }
         }
         return starts;
+    }
+
+    private LocalDate lastDate(Instant now) {
+        return dateOf(now).plusDays(maxDaysAhead);
     }
 
     private LocalDate dateOf(Instant moment) {

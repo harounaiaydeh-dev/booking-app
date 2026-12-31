@@ -33,7 +33,31 @@ class FindOpenTimesTest {
     }
 
     @Test
+    void theNextOpenTimeSkipsClosedDaysAndBookedTimes() {
+        assertThat(findOpenTimes.next(WASH.id())).contains(toronto("2027-05-03T09:00"));
+
+        booked.add(RULES.blockFor(toronto("2027-05-03T09:00"), WASH.length()));
+
+        assertThat(findOpenTimes.next(WASH.id())).contains(toronto("2027-05-03T10:30"));
+    }
+
+    @Test
+    void theNextOpenTimeCanBeOnALaterDateWhenADayIsFull() {
+        booked.add(RULES.dayOf(MONDAY));
+
+        assertThat(findOpenTimes.next(WASH.id())).contains(toronto("2027-05-10T09:00"));
+    }
+
+    @Test
+    void thereIsNoNextOpenTimeWhenEverythingIsBooked() {
+        booked.add(RULES.bookableWindow(NOW.instant()));
+
+        assertThat(findOpenTimes.next(WASH.id())).isEmpty();
+    }
+
+    @Test
     void refusesAnUnknownService() {
+        assertThatExceptionOfType(ServiceNotFoundException.class).isThrownBy(() -> findOpenTimes.next(99));
         assertThatExceptionOfType(ServiceNotFoundException.class)
                 .isThrownBy(() -> findOpenTimes.on(MONDAY, 99));
     }

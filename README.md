@@ -15,7 +15,7 @@ This app shows customers only the times that really work. It also stops two peop
 ## What it does
 
 ### UC1: Book a job
-- **Main flow:** The customer picks a service, a date and an open time. On the next page they enter their name, contact details and address. The app confirms the booking.
+- **Main flow:** On the main page, the customer sees the work, the prices and the next open time, and picks a service, a date and an open time. On the next page they enter their name, contact details and address. The app confirms the booking.
 - **Error cases:** The time was just taken by someone else; the time is in the past or outside working hours; a required field is missing.
 
 ### UC2: Cancel a booking
@@ -27,7 +27,7 @@ This app shows customers only the times that really work. It also stops two peop
 - **Error cases:** Wrong login; a cancelled job cannot be completed.
 
 ### UC4: Manage services and hours (detailer)
-- **Main flow:** The detailer sets each service’s price and length, the weekly working hours and any days off.
+- **Main flow:** The detailer sets each service’s price, length and description, the weekly working hours and any days off.
 - **Error cases:** A price or length that is not positive; a closing time before the opening time.
 
 ### UC5: See how the business is doing (detailer)
@@ -57,7 +57,7 @@ Good places to start reading:
 - [`BookingRules`](backend/src/main/java/com/detailbooking/domain/BookingRules.java) decides when a job can start.
 - [`BookJob`](backend/src/main/java/com/detailbooking/application/BookJob.java) is the use case for making a booking.
 - [`JpaBookings`](backend/src/main/java/com/detailbooking/adapter/persistence/JpaBookings.java) prevents double bookings.
-- [`CustomerPages`](frontend/src/pages/CustomerPages.tsx) leads a customer through booking, one page at a time. All calls to the backend go through [`bookingApi`](frontend/src/api/bookingApi.ts).
+- [`CustomerPages`](frontend/src/pages/CustomerPages.tsx) leads a customer from the main page through booking. All calls to the backend go through [`bookingApi`](frontend/src/api/bookingApi.ts).
 - [`BusinessStats`](backend/src/main/java/com/detailbooking/domain/BusinessStats.java) works out the dashboard figures.
 - [`SecurityConfig`](backend/src/main/java/com/detailbooking/adapter/security/SecurityConfig.java) keeps everyone else out of the detailer’s pages.
 
@@ -77,8 +77,10 @@ The booking rules do not depend on the web or the database. They are tested on t
 
 | Method | Path | Who | What it does |
 |--------|------|-----|--------------|
-| `GET` | `/api/services` | Anyone | Lists services with price and length |
+| `GET` | `/api/services` | Anyone | Lists services with price, length and what is included |
+| `GET` | `/api/hours` | Anyone | Shows the usual opening hours |
 | `GET` | `/api/availability?serviceId=1&date=2027-05-03` | Anyone | Lists open times |
+| `GET` | `/api/availability/next?serviceId=1` | Anyone | Finds the first open time on any day |
 | `POST` | `/api/bookings` | Anyone | Creates a booking |
 | `GET` | `/api/bookings/{token}` | Customer with the link | Shows a booking |
 | `POST` | `/api/bookings/{token}/cancel` | Customer with the link | Cancels a booking |
@@ -87,7 +89,7 @@ The booking rules do not depend on the web or the database. They are tested on t
 | `GET` | `/api/admin/session` | Detailer | Confirms that the login is still valid |
 | `GET` | `/api/admin/schedule?date=2027-05-03` | Detailer | Lists the day’s jobs |
 | `POST` | `/api/admin/bookings/{id}/complete` | Detailer | Marks a job as completed |
-| `PUT` | `/api/admin/services/{id}` | Detailer | Changes a service’s price and length |
+| `PUT` | `/api/admin/services/{id}` | Detailer | Changes a service’s price, length and description |
 | `GET` | `/api/admin/hours` | Detailer | Shows the working hours and days off |
 | `PUT` | `/api/admin/hours` | Detailer | Sets the working hours for the week |
 | `PUT` | `/api/admin/days-off/{date}` | Detailer | Adds a day off, and says how many jobs are already booked |
@@ -166,10 +168,11 @@ The two biggest decisions have their own pages: [Clean Architecture](docs/decisi
 - **Clock changes:** opening hours stay correct on the days the clocks change.
 - **Bad input:** missing details, impossible dates and text the database cannot store are refused with a clear message.
 - **Customer pages:** a real browser books, cancels, goes back to change the job, meets a time that was just taken and loses its connection, at computer and phone size.
+- **Main page:** the next open time and the opening hours are the real ones, and every link leads to the right part of the page.
 - **The car:** the dirt can be dragged off with a mouse or the keyboard, and every good answer cleans more of it.
 - **Access:** every detailer address refuses visitors who are not logged in, and changes that another site tries to trigger.
 - **Dashboard:** totals match a small set of bookings added up by hand.
-- **Detailer pages:** a real browser logs in and out, completes a job, changes a price, corrects working hours and adds a day off.
+- **Detailer pages:** a real browser logs in and out, completes a job, changes a service, corrects working hours and adds a day off.
 - **Architecture:** the booking rules never depend on the web, the database or Spring.
 
 Database tests run against a real PostgreSQL in a container, because the overlap rule does not exist in simpler test databases.

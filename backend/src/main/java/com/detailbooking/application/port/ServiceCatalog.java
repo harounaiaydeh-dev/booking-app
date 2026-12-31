@@ -7,7 +7,7 @@ import java.util.Optional;
 /** The services customers can book. */
 public interface ServiceCatalog {
 
-    List<DetailingService> all();
+    List<ListedService> all();
 
     Optional<DetailingService> find(long serviceId);
 }

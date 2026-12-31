@@ -37,6 +37,13 @@
     }
   }
 
+  .main-menu {
+    position: absolute;
+    z-index: 2;
+    top: 16px;
+    right: 32px;
+  }
+
   .edge {
     position: absolute;
     inset: 0 auto;
@@ -247,6 +254,10 @@
 @media (max-width: 800px) {
   .details-page {
     display: block;
+
+    .main-menu {
+      display: none;
+    }
 
     /* The car stays in view while the customer types, so they see it getting cleaner. */
     .car {

@@ -4,10 +4,10 @@ import { ApiError } from '../api/http'
 import { BOOKED, DETAILS } from '../car/pictures'
 import { usePrepared } from '../car/usePrepared'
 import { WipedCar } from '../car/WipedCar'
-import { Brand } from '../components/Brand'
 import { CustomerFields } from '../components/CustomerFields'
 import { OtherTimes } from '../components/OtherTimes'
 import { PageTitle } from '../components/PageTitle'
+import { HomeLink, MainMenu } from '../components/TopBar'
 import { cssVariables } from '../cssVariables'
 import { FIELDS, fieldsToFix, type CustomerField } from '../customerDetails'
 import { dateOf, endOf, fullDate, price, time, weekday } from '../format'
@@ -114,6 +114,7 @@ export function DetailsPage(props: DetailsPageProps) {
   return (
     <main className="customer-page details-page">
       <div className="car" style={cssVariables({ '--cleaned': `${cleaned}%` })}>
+        <MainMenu />
         <WipedCar car={DETAILS} cleaned={cleaned} />
         <div className="edge" hidden={goodAnswers === 0 || goodAnswers === FIELDS.length} />
       </div>
@@ -144,7 +145,7 @@ export function DetailsPage(props: DetailsPageProps) {
 
       <form noValidate onSubmit={submit}>
         <div className="top">
-          <Brand />
+          <HomeLink />
           <button type="button" onClick={onBack}>
             Back
           </button>

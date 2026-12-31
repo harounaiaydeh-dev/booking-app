@@ -3,8 +3,8 @@ import type { Confirmation } from '../api/bookingApi'
 import { NumberPlate, ON_BOOKED_PHONE, ON_BOOKED_WIDE } from '../car/NumberPlate'
 import { Photo } from '../car/Photo'
 import { BOOKED } from '../car/pictures'
-import { Brand } from '../components/Brand'
 import { PageTitle } from '../components/PageTitle'
+import { TopBar } from '../components/TopBar'
 import { dateOf, fullDate, plateDate, price, time } from '../format'
 import './BookedPage.css'
 
@@ -31,7 +31,7 @@ export function BookedPage({ confirmation, onOpenBooking }: BookedPageProps) {
   return (
     <main className="customer-page booked-page">
       <div className="scene">
-        <Brand />
+        <TopBar />
         <Photo picture={BOOKED} alt={`The Audi, spotless, with ${plateDate(date)} on its number plate`} />
         <NumberPlate className="wide" text={plateDate(date)} on={ON_BOOKED_WIDE} />
         <NumberPlate className="narrow" text={plateDate(date)} on={ON_BOOKED_PHONE} />

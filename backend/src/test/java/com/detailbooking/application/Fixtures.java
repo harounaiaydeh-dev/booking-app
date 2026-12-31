@@ -1,5 +1,6 @@
 package com.detailbooking.application;
 
+import com.detailbooking.application.port.ListedService;
 import com.detailbooking.application.port.ServiceCatalog;
 import com.detailbooking.domain.BookingRules;
 import com.detailbooking.domain.Customer;
@@ -19,6 +20,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Stream;
 
 /** One detailer who works Mondays from 9:00 to noon, seen from the week before. */
 final class Fixtures {
@@ -45,13 +47,13 @@ final class Fixtures {
     static ServiceCatalog catalogOf(DetailingService... services) {
         return new ServiceCatalog() {
             @Override
-            public List<DetailingService> all() {
-                return List.of(services);
+            public List<ListedService> all() {
+                return Stream.of(services).map(service -> new ListedService(service, "")).toList();
             }
 
             @Override
             public Optional<DetailingService> find(long serviceId) {
-                return all().stream().filter(service -> service.id() == serviceId).findFirst();
+                return Stream.of(services).filter(service -> service.id() == serviceId).findFirst();
             }
         };
     }

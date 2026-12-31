@@ -1,13 +1,14 @@
 import { useState, type FormEvent } from 'react'
 import type { Service } from '../api/bookingApi'
 import { changeService } from '../api/detailerApi'
-import { readLength, readPrice } from '../serviceSettings'
+import { LONGEST_DESCRIPTION, readLength, readPrice } from '../serviceSettings'
 import { useSaving } from '../useSaving'
 import { SaveResult } from './SaveResult'
 
 export function ServiceEditor({ service }: { service: Service }) {
   const [price, setPrice] = useState(String(service.priceCents / 100))
   const [length, setLength] = useState(String(service.durationMinutes))
+  const [description, setDescription] = useState(service.description)
   const [checked, setChecked] = useState(false)
   const { saving, save, reset } = useSaving()
   const cents = readPrice(price)
@@ -17,7 +18,7 @@ export function ServiceEditor({ service }: { service: Service }) {
     event.preventDefault()
     setChecked(true)
     if (cents !== undefined && minutes !== undefined) {
-      void save(() => changeService(service.id, cents, minutes))
+      void save(() => changeService(service.id, { priceCents: cents, durationMinutes: minutes, description }))
     }
   }
 
@@ -53,6 +54,20 @@ export function ServiceEditor({ service }: { service: Service }) {
   return (
     <form className="service-editor" aria-label={service.name} noValidate onSubmit={submit}>
       <h3>{service.name}</h3>
+      <div className="field included">
+        <label htmlFor={`included-${service.id}`}>What’s included</label>
+        <textarea
+          id={`included-${service.id}`}
+          rows={3}
+          maxLength={LONGEST_DESCRIPTION}
+          value={description}
+          onChange={(event) => {
+            reset()
+            // Customers see it as one line.
+            setDescription(event.target.value.replace(/\s+/g, ' '))
+          }}
+        />
+      </div>
       {number('price', 'Price', price, setPrice, checked && !cents ? 'Enter a price above $0.' : undefined)}
       {number('length', 'Length', length, setLength, checked && !minutes ? 'Enter 1 to 1,440 minutes.' : undefined)}
       <div className="save">

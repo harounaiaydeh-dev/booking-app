@@ -1,5 +1,6 @@
 package com.detailbooking.adapter.persistence;
 
+import com.detailbooking.application.port.ListedService;
 import com.detailbooking.domain.DetailingService;
 import com.detailbooking.domain.Price;
 import jakarta.persistence.Entity;
@@ -17,6 +18,7 @@ class ServiceEntity {
     private String name;
     private long priceCents;
     private int durationMinutes;
+    private String description;
 
     protected ServiceEntity() {}
 
@@ -30,5 +32,9 @@ class ServiceEntity {
 
     DetailingService toDomain() {
         return new DetailingService(id, name, new Price(priceCents), Duration.ofMinutes(durationMinutes));
+    }
+
+    ListedService toListed() {
+        return new ListedService(toDomain(), description);
     }
 }

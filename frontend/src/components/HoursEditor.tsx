@@ -1,7 +1,9 @@
 import { useState, type FormEvent } from 'react'
-import { saveHours, WEEKDAYS, type Weekday, type WeeklyHours } from '../api/detailerApi'
+import { WEEKDAYS, type Weekday, type WeeklyHours } from '../api/bookingApi'
+import { saveHours } from '../api/detailerApi'
 import { cssVariables } from '../cssVariables'
 import { clock } from '../format'
+import { minutesOfClock, weekdayName } from '../openingHours'
 import { useSaving } from '../useSaving'
 import { SaveResult } from './SaveResult'
 
@@ -34,7 +36,7 @@ export function HoursEditor({ saved }: { saved: WeeklyHours }) {
   }
 
   function row(day: Weekday) {
-    const name = day.charAt(0) + day.slice(1).toLowerCase()
+    const name = weekdayName(day)
     const hours = week[day]
     const problem = checked ? problemWith(week, day) : undefined
     const timeInput = (which: 'opensAt' | 'closesAt', label: string) =>
@@ -134,8 +136,7 @@ function placeOn({ from, to }: Scale, start: number, end: number) {
   return cssVariables({ '--start': share(start - from), '--size': share(end - start) })
 }
 
-/** Reads “09:30”. While a time is being typed it can be empty, which counts as noon so that the scale stays put. */
+/** While a time is being typed it can be empty, which counts as noon so that the scale stays put. */
 function minutes(time: string): number {
-  const [hour = 12, minute = 0] = time ? time.split(':').map(Number) : []
-  return hour * 60 + minute
+  return minutesOfClock(time || '12:00')
 }

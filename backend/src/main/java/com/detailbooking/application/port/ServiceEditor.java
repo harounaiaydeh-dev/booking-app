@@ -7,5 +7,5 @@ import java.time.Duration;
 public interface ServiceEditor {
 
     /** Returns false when the service does not exist. */
-    boolean change(long serviceId, Price price, Duration length);
+    boolean change(long serviceId, Price price, Duration length, String description);
 }

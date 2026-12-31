@@ -21,13 +21,15 @@ async function expectNoSidewaysScrolling(page: Page) {
 }
 
 /**
- * Moves a booking into the past, which the app itself never allows. Every run uses its own time between 2000 and 2022,
+ * Moves a booking into the past, which the app itself never allows. Every run uses its own time between 2000 and 2021,
  * so runs never collide and the dashboard’s last 12 months stay untouched.
  */
 function moveIntoThePast(token: string): string {
-  const slot = (Math.floor(Date.now() / 1000) % 40_000) * 2 + (test.info().project.name === 'phone' ? 1 : 0)
+  const slot = Math.floor(Date.now() / 1000) % 40_000
+  // Both screen sizes can run at the same moment, so each has its own days.
+  const date = 1 + Math.floor(slot / 10) * 2 + (test.info().project.name === 'phone' ? 1 : 0)
   // From 14:00 to 23:00 UTC, the date is the same in Toronto.
-  const day = new Date(Date.UTC(2000, 0, 1 + Math.floor(slot / 10), 14 + (slot % 10)))
+  const day = new Date(Date.UTC(2000, 0, date, 14 + (slot % 10)))
   const sql = `UPDATE booking SET starts_at = '${day.toISOString()}',
     ends_at = timestamptz '${day.toISOString()}' + interval '30 minutes',
     blocked_until = timestamptz '${day.toISOString()}' + interval '45 minutes'
@@ -130,13 +132,15 @@ test('the detailer completes a job, and it stays completed', async ({ page, requ
   await expect(page.getByRole('button', { name: 'Mark as completed' })).toHaveCount(0)
 })
 
-test('the detailer changes a price, and mistakes are explained first', async ({ page }) => {
+test('the detailer changes a service, and mistakes are explained first', async ({ page }) => {
   // Both screen sizes share one database, so only one of them changes the price.
   test.skip(test.info().project.name === 'phone')
   await logIn(page, '/detailer/services')
   const service = page.getByRole('form', { name: 'Full detail' })
   const price = service.getByLabel('Price')
+  const included = service.getByLabel('What’s included')
   const original = await price.inputValue()
+  const originalText = await included.inputValue()
 
   await price.fill('0')
   await service.getByLabel('Length').fill('1.5')
@@ -146,14 +150,18 @@ test('the detailer changes a price, and mistakes are explained first', async ({ 
 
   await price.fill('249.50')
   await service.getByLabel('Length').fill('210')
+  await included.fill('Everything,\nand a new smell')
   await service.getByRole('button', { name: 'Save' }).click()
   await expect(service).toContainText('✓ Saved')
 
   await page.goto('/')
-  await expect(page.getByRole('radio', { name: 'Full detail' }).locator('..')).toContainText('$249.50')
+  const offer = page.getByRole('radio', { name: 'Full detail' }).locator('..')
+  await expect(offer).toContainText('$249.50')
+  await expect(offer).toContainText('Everything, and a new smell')
 
   await page.goto('/detailer/services')
   await price.fill(original)
+  await included.fill(originalText)
   await service.getByRole('button', { name: 'Save' }).click()
   await expect(service).toContainText('✓ Saved')
 })

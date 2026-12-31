@@ -1,7 +1,7 @@
 package com.detailbooking.adapter.web;
 
 import com.detailbooking.application.ListServices;
-import com.detailbooking.domain.DetailingService;
+import com.detailbooking.application.port.ListedService;
 import java.util.List;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -20,11 +20,16 @@ class ServiceController {
         return listServices.all().stream().map(ServiceResponse::from).toList();
     }
 
-    record ServiceResponse(long id, String name, long priceCents, long durationMinutes) {
+    record ServiceResponse(long id, String name, String description, long priceCents, long durationMinutes) {
 
-        static ServiceResponse from(DetailingService service) {
+        static ServiceResponse from(ListedService listed) {
+            var service = listed.service();
             return new ServiceResponse(
-                    service.id(), service.name(), service.price().cents(), service.length().toMinutes());
+                    service.id(),
+                    service.name(),
+                    listed.description(),
+                    service.price().cents(),
+                    service.length().toMinutes());
         }
     }
 }

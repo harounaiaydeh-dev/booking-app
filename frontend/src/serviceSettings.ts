@@ -1,6 +1,7 @@
 /** The same limits as the backend. */
 const HIGHEST_PRICE_CENTS = 10_000_000
 const MINUTES_IN_A_DAY = 24 * 60
+export const LONGEST_DESCRIPTION = 150
 
 /** Reads “80” or “79.50” as cents. Returns undefined when it is not a price a service can have. */
 export function readPrice(text: string): number | undefined {

@@ -6,6 +6,7 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
+import jakarta.validation.constraints.Size;
 import java.time.Duration;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -28,11 +29,16 @@ class ServiceSettingsController {
     @PutMapping("/api/admin/services/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void change(@PathVariable long id, @Valid @RequestBody ServiceRequest request) {
-        changeService.change(id, new Price(request.priceCents()), Duration.ofMinutes(request.durationMinutes()));
+        changeService.change(
+                id,
+                new Price(request.priceCents()),
+                Duration.ofMinutes(request.durationMinutes()),
+                request.description().strip());
     }
 
     /** The highest price is $100,000, which catches a slip of the finger. */
     record ServiceRequest(
             @NotNull @Positive @Max(10_000_000) Long priceCents,
-            @NotNull @Positive @Max(MINUTES_IN_A_DAY) Integer durationMinutes) {}
+            @NotNull @Positive @Max(MINUTES_IN_A_DAY) Integer durationMinutes,
+            @NotNull @Size(max = 150) @OneLine String description) {}
 }

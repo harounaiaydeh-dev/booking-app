@@ -44,17 +44,47 @@ class BookingApiIT {
     }
 
     @Test
-    void listsServicesWithPriceAndLength() throws Exception {
+    void listsServicesWithWhatIsIncluded() throws Exception {
         var response = get("/api/services");
 
         assertThat(response.statusCode()).isEqualTo(200);
         json(response).isLenientlyEqualTo("""
                 [
-                  {"id": 1, "name": "Exterior wash", "priceCents": 8000, "durationMinutes": 60},
+                  {"id": 1, "name": "Exterior wash", "priceCents": 8000, "durationMinutes": 60,
+                   "description": "Hand wash, wheels, windows and door frames"},
                   {"id": 2, "name": "Interior detail", "priceCents": 15000, "durationMinutes": 120},
                   {"id": 3, "name": "Full detail", "priceCents": 24000, "durationMinutes": 210}
                 ]
                 """);
+    }
+
+    @Test
+    void showsTheOpeningHoursWithoutTheDaysOff() throws Exception {
+        json(get("/api/hours")).isLenientlyEqualTo("{\"MONDAY\": {\"opensAt\": \"09:00:00\", \"closesAt\": \"17:00:00\"}}");
+        assertThat(get("/api/hours").body()).doesNotContain("SUNDAY", "daysOff");
+    }
+
+    @Test
+    void bookingTheNextOpenTimeMovesItToTheOneAfter() throws Exception {
+        var next = nextOpenTime();
+        assertThat(book(next).statusCode()).isEqualTo(201);
+
+        assertThat(nextOpenTime()).isGreaterThan(next);
+        assertThat(get("/api/availability/next?serviceId=99").statusCode()).isEqualTo(404);
+    }
+
+    @Test
+    void saysWhenNothingIsOpen() throws Exception {
+        var hours = jdbc.sql("SELECT day_of_week FROM working_hours").query(String.class).list();
+        jdbc.sql("DELETE FROM working_hours").update();
+        try {
+            json(get("/api/availability/next?serviceId=1")).isEqualTo("{\"startsAt\": null}");
+        } finally {
+            hours.forEach(day -> jdbc.sql("""
+                    INSERT INTO working_hours (detailer_id, day_of_week, opens_at, closes_at)
+                    SELECT id, ?, '09:00', '17:00' FROM detailer
+                    """).param(day).update());
+        }
     }
 
     @Test
@@ -227,6 +257,10 @@ class BookingApiIT {
     })
     void refusesAnUnclearQuestionAboutOpenTimes(String path) throws Exception {
         assertThat(get(path).statusCode()).isEqualTo(400);
+    }
+
+    private String nextOpenTime() throws Exception {
+        return JsonPath.read(get("/api/availability/next?serviceId=1").body(), "$.startsAt");
     }
 
     private HttpResponse<String> get(String path) throws Exception {

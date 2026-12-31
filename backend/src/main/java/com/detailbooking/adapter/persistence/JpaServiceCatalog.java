@@ -1,5 +1,6 @@
 package com.detailbooking.adapter.persistence;
 
+import com.detailbooking.application.port.ListedService;
 import com.detailbooking.application.port.ServiceCatalog;
 import com.detailbooking.application.port.ServiceEditor;
 import com.detailbooking.domain.DetailingService;
@@ -20,8 +21,8 @@ class JpaServiceCatalog implements ServiceCatalog, ServiceEditor {
     }
 
     @Override
-    public List<DetailingService> all() {
-        return services.findAllByOrderByPriceCentsAscNameAsc().stream().map(ServiceEntity::toDomain).toList();
+    public List<ListedService> all() {
+        return services.findAllByOrderByPriceCentsAscNameAsc().stream().map(ServiceEntity::toListed).toList();
     }
 
     @Override
@@ -31,7 +32,7 @@ class JpaServiceCatalog implements ServiceCatalog, ServiceEditor {
 
     @Override
     @Transactional
-    public boolean change(long serviceId, Price price, Duration length) {
-        return services.change(serviceId, price.cents(), Math.toIntExact(length.toMinutes())) == 1;
+    public boolean change(long serviceId, Price price, Duration length, String description) {
+        return services.change(serviceId, price.cents(), Math.toIntExact(length.toMinutes()), description) == 1;
     }
 }

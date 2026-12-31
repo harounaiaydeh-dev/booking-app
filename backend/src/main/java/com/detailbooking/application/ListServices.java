@@ -1,7 +1,7 @@
 package com.detailbooking.application;
 
+import com.detailbooking.application.port.ListedService;
 import com.detailbooking.application.port.ServiceCatalog;
-import com.detailbooking.domain.DetailingService;
 import java.util.List;
 
 public class ListServices {
@@ -12,7 +12,7 @@ public class ListServices {
         this.catalog = catalog;
     }
 
-    public List<DetailingService> all() {
+    public List<ListedService> all() {
         return catalog.all();
     }
 }

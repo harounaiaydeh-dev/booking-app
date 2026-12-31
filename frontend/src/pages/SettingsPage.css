@@ -183,6 +183,25 @@
     }
   }
 
+  textarea {
+    display: block;
+    width: 100%;
+    padding: 10px 13px;
+    border: 2px solid #0000;
+    border-radius: 4px;
+    background: #ecebe6;
+    font-size: 17px;
+    line-height: 1.35;
+    resize: none;
+    field-sizing: content;
+
+    &:focus {
+      outline: 0;
+      border-color: var(--ink);
+      background: #fff;
+    }
+  }
+
   .price,
   .price input {
     font-weight: 800;
@@ -417,7 +436,8 @@
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
     align-items: start;
 
-    h3 {
+    h3,
+    .included {
       grid-column: 1 / -1;
     }
 

@@ -7,13 +7,15 @@ import { fade } from '../fade'
 import type { GoTo } from '../usePath'
 import { BookedPage } from './BookedPage'
 import { BookingPage } from './BookingPage'
-import { BookPage } from './BookPage'
 import { DetailsPage } from './DetailsPage'
+import { MainPage } from './MainPage'
 
+/** The part of the main page where a job is chosen. */
+const CHOOSE_PATH = '/#book'
 const DETAILS_PATH = '/details'
 const BOOKING_PATH = '/booking/'
 
-/** “/” to choose a job, “/details” to finish booking it, and “/booking/{token}” for the customer’s private link. */
+/** “/” for the main page, where a job is chosen, “/details” to finish booking it, and “/booking/{token}” for the customer’s private link. */
 export function CustomerPages({ path, goTo }: { path: string; goTo: GoTo }) {
   // Kept here, so going back and forth between the two booking pages loses nothing.
   const [job, setJob] = useState<ChosenJob>()
@@ -38,7 +40,7 @@ export function CustomerPages({ path, goTo }: { path: string; goTo: GoTo }) {
     return justBooked?.cancelToken === token ? (
       <BookedPage confirmation={justBooked} onOpenBooking={() => fade(() => setJustBooked(undefined), 'forward')} />
     ) : (
-      <BookingPage key={token} token={token} onBookAnother={() => goTo('/')} />
+      <BookingPage key={token} token={token} onBookAnother={() => goTo(CHOOSE_PATH)} />
     )
   }
   if (path === DETAILS_PATH && job) {
@@ -48,10 +50,11 @@ export function CustomerPages({ path, goTo }: { path: string; goTo: GoTo }) {
         customer={customer}
         onChangeTime={(startsAt) => setJob({ ...job, startsAt })}
         onChangeCustomer={setCustomer}
-        onBack={() => goTo('/')}
+        onBack={() => goTo(CHOOSE_PATH)}
         onBooked={showConfirmation}
       />
     )
   }
-  return <BookPage chosen={job} onChosen={askForDetails} />
+  // The key makes a link to a part of the page work from any other address, too.
+  return <MainPage key={path} chosen={job} onChosen={askForDetails} />
 }

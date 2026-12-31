@@ -175,26 +175,28 @@ class DetailerApiIT {
         logIn();
         book("2027-05-03T09:00:00-04:00");
         try {
-            var changed = send("PUT", "/api/admin/services/1", "{\"priceCents\": 9950, \"durationMinutes\": 90}");
+            var changed = send("PUT", "/api/admin/services/1", service(9950, 90, "Hand wash"));
 
             assertThat(changed.statusCode()).isEqualTo(204);
-            assertThat(get("/api/services").body()).contains("\"priceCents\":9950,\"durationMinutes\":90");
+            json(get("/api/services")).isLenientlyEqualTo("[" + service(9950, 90, "Hand wash") + ", {\"id\": 2}, {\"id\": 3}]");
             json(get("/api/admin/schedule?date=2027-05-03")).isLenientlyEqualTo(
                     "[{\"priceCents\": 8000, \"endsAt\": \"2027-05-03T10:00:00-04:00\"}]");
         } finally {
-            send("PUT", "/api/admin/services/1", "{\"priceCents\": 8000, \"durationMinutes\": 60}");
+            send("PUT", "/api/admin/services/1", service(8000, 60, "Hand wash, wheels, windows and door frames"));
         }
     }
 
     @ParameterizedTest
     @ValueSource(strings = {
-        "{\"priceCents\": 0, \"durationMinutes\": 60}",
-        "{\"priceCents\": -1, \"durationMinutes\": 60}",
-        "{\"priceCents\": 8000, \"durationMinutes\": 0}",
-        "{\"priceCents\": 8000, \"durationMinutes\": 1441}",
-        "{\"priceCents\": 8000}",
+        "{\"priceCents\": 0, \"durationMinutes\": 60, \"description\": \"Hand wash\"}",
+        "{\"priceCents\": -1, \"durationMinutes\": 60, \"description\": \"Hand wash\"}",
+        "{\"priceCents\": 8000, \"durationMinutes\": 0, \"description\": \"Hand wash\"}",
+        "{\"priceCents\": 8000, \"durationMinutes\": 1441, \"description\": \"Hand wash\"}",
+        "{\"priceCents\": 8000, \"description\": \"Hand wash\"}",
+        "{\"priceCents\": 8000, \"durationMinutes\": 60}",
+        "{\"priceCents\": 8000, \"durationMinutes\": 60, \"description\": \"Two\\nlines\"}",
     })
-    void refusesAPriceOrLengthThatMakesNoSense(String body) throws Exception {
+    void refusesAServiceThatMakesNoSense(String body) throws Exception {
         logIn();
 
         assertThat(send("PUT", "/api/admin/services/1", body).statusCode()).isEqualTo(400);
@@ -204,7 +206,7 @@ class DetailerApiIT {
     void saysWhenTheServiceToChangeDoesNotExist() throws Exception {
         logIn();
 
-        assertThat(send("PUT", "/api/admin/services/99", "{\"priceCents\": 8000, \"durationMinutes\": 60}").statusCode())
+        assertThat(send("PUT", "/api/admin/services/99", service(8000, 60, "Hand wash")).statusCode())
                 .isEqualTo(404);
     }
 
@@ -327,6 +329,11 @@ class DetailerApiIT {
                 }
                 """.formatted(startsAt));
         assertThat(response.statusCode()).isEqualTo(201);
+    }
+
+    private static String service(int priceCents, int durationMinutes, String description) {
+        return "{\"priceCents\": %d, \"durationMinutes\": %d, \"description\": \"%s\"}"
+                .formatted(priceCents, durationMinutes, description);
     }
 
     private HttpResponse<String> get(String path) throws Exception {

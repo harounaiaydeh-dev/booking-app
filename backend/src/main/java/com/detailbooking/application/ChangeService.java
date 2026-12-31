@@ -13,8 +13,8 @@ public class ChangeService {
     }
 
     /** Applies to new bookings. Existing ones keep the price and length the customer agreed to. */
-    public void change(long serviceId, Price price, Duration length) {
-        if (!services.change(serviceId, price, length)) {
+    public void change(long serviceId, Price price, Duration length, String description) {
+        if (!services.change(serviceId, price, length, description)) {
             throw new ServiceNotFoundException(serviceId);
         }
     }

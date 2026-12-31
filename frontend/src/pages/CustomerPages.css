@@ -11,13 +11,6 @@
   background: var(--yellow-studio);
   color: var(--ink);
 
-  .brand {
-    position: absolute;
-    z-index: 2;
-    left: 32px;
-    top: 20px;
-  }
-
   h1 {
     position: absolute;
     z-index: 2;
@@ -31,14 +24,9 @@
 
 @media (max-width: 800px) {
   .scene {
-    .brand {
-      left: 18px;
-      top: 16px;
-    }
-
     h1 {
       left: 18px;
-      top: 46px;
+      top: 68px;
       font-size: 11.5vw;
     }
   }

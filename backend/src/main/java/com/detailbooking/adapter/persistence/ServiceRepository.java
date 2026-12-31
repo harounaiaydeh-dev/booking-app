@@ -14,8 +14,11 @@ interface ServiceRepository extends Repository<ServiceEntity, Long> {
 
     @Modifying
     @Query("""
-            update ServiceEntity s set s.priceCents = :priceCents, s.durationMinutes = :durationMinutes
+            update ServiceEntity s set
+                s.priceCents = :priceCents,
+                s.durationMinutes = :durationMinutes,
+                s.description = :description
             where s.id = :id
             """)
-    int change(long id, long priceCents, int durationMinutes);
+    int change(long id, long priceCents, int durationMinutes, String description);
 }

@@ -66,6 +66,68 @@ test('a customer books a job, keeps the private link and cancels with it', async
   await expect(page.locator(`input[value="${startsAt}"]`)).toBeVisible()
 })
 
+test('the main page shows the next open time, the prices and the opening hours', async ({ page }) => {
+  await page.route('**/api/availability/next?*', (route) =>
+    route.fulfill({ json: { startsAt: '2027-05-03T09:30:00-04:00' } }),
+  )
+  await page.route('**/api/hours', (route) => {
+    const weekday = { opensAt: '09:00:00', closesAt: '17:00:00' }
+    const saturday = { opensAt: '10:00:00', closesAt: '14:30:00' }
+    return route.fulfill({ json: { SATURDAY: saturday, WEDNESDAY: weekday, MONDAY: weekday, TUESDAY: weekday } })
+  })
+  await page.goto('/')
+
+  await expect(page.getByRole('main')).toContainText('Monday 3 May, 9:30 am')
+  await expect(page.getByRole('main')).toContainText('From $80')
+  await expect(page.getByRole('main')).toContainText('Monday to Wednesday, 9:00 am to 5:00 pm. Saturday, 10:00 am to 2:30 pm.')
+  // The first day on offer is the one with the next open time.
+  await expect(page.getByLabel('Date', { exact: true })).toHaveValue('2027-05-03')
+})
+
+test('the main page says so when everything is booked', async ({ page }) => {
+  await page.route('**/api/availability/next?*', (route) => route.fulfill({ json: { startsAt: null } }))
+  await page.goto('/')
+
+  await expect(page.getByText('Fully booked')).toBeVisible()
+})
+
+test('links lead to the parts of the main page, also from other pages', async ({ page }) => {
+  const booking = page.getByRole('region', { name: 'Services and booking' })
+  const bookATime = page.getByRole('link', { name: 'Book a time' }).first()
+  await page.goto('/')
+  await expect(booking).not.toBeInViewport()
+  await bookATime.click()
+  await expect(booking).toBeInViewport({ ratio: 0.3 })
+  await expect(page).toHaveURL('/#book')
+  // Going back while the page still scrolls would be a race.
+  await expect.poll(async () => Math.abs((await booking.boundingBox())?.y ?? Infinity)).toBeLessThan(2)
+  await page.goBack()
+  await expect(booking).not.toBeInViewport()
+
+  await page.goto('/booking/not-a-real-token')
+  await bookATime.click()
+  await expect(booking).toBeFocused()
+  await expect(booking).toBeInViewport({ ratio: 0.3 })
+
+  // Without a chosen job, this address shows the main page, too.
+  await page.goto('/details')
+  await bookATime.click()
+  await expect(booking).toBeInViewport({ ratio: 0.3 })
+  await expect(page).toHaveURL('/#book')
+})
+
+test('every picture of our work can be wiped clean on its own', async ({ page }) => {
+  await page.goto('/')
+  const wheels = page.getByRole('slider', { name: 'Drag to clean the wheels' })
+  const front = page.getByRole('slider', { name: 'Drag to clean the front' })
+  const before = await front.inputValue()
+
+  await wheels.press('End')
+
+  await expect(wheels).toHaveValue('100')
+  await expect(front).toHaveValue(before)
+})
+
 test('a customer whose time was just taken keeps their details and chooses another', async ({ page, request }) => {
   await page.goto('/')
   const wanted = await chooseJob(page, mondayFor(1))
@@ -179,6 +241,7 @@ test('going back to change the job keeps the job and the details', async ({ page
   await fillInDetails(page)
 
   await page.goBack()
+  await expect(page.getByRole('region', { name: 'Services and booking' })).toBeInViewport({ ratio: 0.3 })
   await expect(page.getByRole('radio', { name: 'Full detail' })).toBeChecked()
   await expect(page.locator(`input[value="${startsAt}"]`)).toBeChecked()
   await page.getByRole('radio', { name: 'Interior detail' }).check()

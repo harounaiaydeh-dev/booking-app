@@ -55,12 +55,12 @@ class PersistenceIT {
     @BeforeEach
     void startWithNoBookings() {
         jdbc.sql("TRUNCATE booking, day_off").update();
-        wash = catalog.all().getFirst();
+        wash = catalog.all().getFirst().service();
     }
 
     @Test
     void readsTheServicesInPriceOrder() {
-        assertThat(catalog.all()).extracting(DetailingService::name)
+        assertThat(catalog.all()).extracting(listed -> listed.service().name())
                 .containsExactly("Exterior wash", "Interior detail", "Full detail");
         assertThat(catalog.find(wash.id())).contains(wash);
         assertThat(catalog.find(-1)).isEmpty();

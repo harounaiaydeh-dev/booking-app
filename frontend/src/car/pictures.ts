@@ -2,8 +2,12 @@ import bookedPhone from './pictures/booked-phone-clean.webp'
 import bookedWide from './pictures/booked-wide-clean.webp'
 import detailsWideClean from './pictures/details-wide-clean.webp'
 import detailsWideDirty from './pictures/details-wide-dirty.webp'
+import flankClean from './pictures/flank-clean.webp'
+import flankDirty from './pictures/flank-dirty.webp'
 import frontClean from './pictures/front-clean.webp'
 import frontDirty from './pictures/front-dirty.webp'
+import headlightClean from './pictures/headlight-clean.webp'
+import headlightDirty from './pictures/headlight-dirty.webp'
 import heroPhoneClean from './pictures/hero-phone-clean.webp'
 import heroPhoneDirty from './pictures/hero-phone-dirty.webp'
 import heroWideClean from './pictures/hero-wide-clean.webp'
@@ -54,10 +58,17 @@ export const SIDE_DIRTY: Picture = { file: sideDirty }
 export const SIDE_AT_NIGHT: Picture = { file: sideNight }
 export const BOOKED: Picture = { file: bookedWide, narrow: { file: bookedPhone, until: 1000 } }
 export const MUDDY_PLATE: Picture = { file: plateWideDirty, narrow: { file: plateDirty, until: 1000 } }
+export const STILL_DIRTY: Picture = { file: plateWideDirty, narrow: { file: plateDirty, until: 800 } }
 
-export const CLOSE_UPS = [
-  { file: wheelDirty, label: 'Before' },
-  { file: wheelClean, label: 'After' },
-  { file: frontDirty, label: 'Before' },
-  { file: frontClean, label: 'After' },
+/** The gallery on the main page. Each picture starts partly clean, never at the same place. */
+export const WORK: { name: string; what: string; car: CarPair; start: number }[] = [
+  { name: 'Side', what: 'the side', car: { clean: { file: flankClean }, dirty: { file: flankDirty } }, start: 58 },
+  { name: 'Front', what: 'the front', car: { clean: { file: frontClean }, dirty: { file: frontDirty } }, start: 47 },
+  { name: 'Wheels', what: 'the wheels', car: { clean: { file: wheelClean }, dirty: { file: wheelDirty } }, start: 55 },
+  {
+    name: 'Headlight and hood',
+    what: 'the headlight and hood',
+    car: { clean: { file: headlightClean }, dirty: { file: headlightDirty } },
+    start: 52,
+  },
 ]

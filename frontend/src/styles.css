@@ -70,7 +70,8 @@ svg {
 }
 
 button,
-input {
+input,
+textarea {
   font: inherit;
   color: inherit;
 }
@@ -188,7 +189,6 @@ h1 {
 
 /* What arrives after its page did. The second group is only for the first page, because later the page itself fades. */
 .job-picker,
-.close-ups,
 .day-line,
 .figures,
 :is(.settings-page, .dashboard-page) .black-panel > :not(.loading, .try-again),
