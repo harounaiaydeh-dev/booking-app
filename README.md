@@ -193,6 +193,10 @@ Database tests run against a real PostgreSQL in a container, because the overlap
 
 You need Java 21, Node.js 22 and Docker.
 
+On a Mac, double-click [`start.command`](start.command). It does all the steps below and opens the site. Ctrl+C stops everything again. On Linux, run `./start.command` in a terminal.
+
+To do it step by step instead:
+
 1. Create your settings file, then choose your own passwords in it:
 
    ```bash
@@ -214,7 +218,7 @@ You need Java 21, Node.js 22 and Docker.
 4. In another terminal, start the web pages, then open `http://localhost:5173`:
 
    ```bash
-   cd frontend && npm install && npm run dev
+   cd frontend && npm ci && npm run dev
    ```
 
 The detailer’s pages are at `http://localhost:5173/detailer`. Log in with the email and password from your `.env` file.
