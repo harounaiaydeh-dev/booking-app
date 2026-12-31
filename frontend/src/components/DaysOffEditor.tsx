@@ -31,16 +31,17 @@ export function DaysOffEditor({ saved }: { saved: string[] }) {
   }
 
   return (
-    <form className="card" aria-labelledby="days-off-title" onSubmit={add}>
+    <form className="days-off" aria-labelledby="days-off-title" onSubmit={add}>
       <h2 id="days-off-title">Days off</h2>
-      {daysOff.length === 0 && <p className="quiet">No days off planned.</p>}
-      <ul className="days-off">
+      {daysOff.length === 0 && <p className="none">No days off planned.</p>}
+      <ul>
         {daysOff.map((date) => (
           <li key={date}>
-            {fullDate(date)} {date.slice(0, 4)}
+            <span>
+              {fullDate(date)} {date.slice(0, 4)}
+            </span>
             <button
               type="button"
-              className="text-button"
               aria-label={`Remove ${fullDate(date)}`}
               disabled={busy}
               onClick={() => remove(date)}
@@ -51,7 +52,7 @@ export function DaysOffEditor({ saved }: { saved: string[] }) {
         ))}
       </ul>
       {stillBooked && (
-        <p className="notice" role="alert">
+        <p className="message" role="alert">
           <b>
             {fullDate(stillBooked.date)} is now a day off, but {plural(stillBooked.jobs, 'job')}{' '}
             {stillBooked.jobs === 1 ? 'is' : 'are'} already booked.
@@ -60,8 +61,8 @@ export function DaysOffEditor({ saved }: { saved: string[] }) {
           the plan.
         </p>
       )}
-      <div className="field">
-        <label htmlFor="new-day-off">New day off</label>
+      <label htmlFor="new-day-off">New day off</label>
+      <div className="add">
         <input
           id="new-day-off"
           type="date"
@@ -70,13 +71,9 @@ export function DaysOffEditor({ saved }: { saved: string[] }) {
           value={newDate}
           onChange={(event) => setNewDate(event.target.value)}
         />
+        <button disabled={busy}>Add day off</button>
       </div>
-      <div className="save">
-        <button type="submit" className="button" disabled={busy}>
-          Add day off
-        </button>
-        <SaveResult saving={saving} />
-      </div>
+      <SaveResult saving={saving} />
     </form>
   )
 }

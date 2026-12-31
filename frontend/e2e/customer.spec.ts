@@ -14,12 +14,24 @@ async function fillInDetails(page: Page) {
 }
 
 const times = (page: Page) => page.getByRole('group', { name: 'Time', exact: true }).getByRole('radio')
-const bookButton = (page: Page) => page.getByRole('button', { name: 'Book this time' })
+const bookButton = (page: Page) => page.getByRole('button', { name: /^Book \w+day at/ })
+const receipt = (page: Page) => page.getByRole('complementary', { name: 'Your booking' })
 
-async function chooseFirstTime(page: Page): Promise<string> {
-  const first = times(page).first()
+/** Does the first of the two booking pages, and returns the chosen time. */
+async function chooseJob(page: Page, date: string, service = 'Exterior wash'): Promise<string> {
+  await page.getByRole('radio', { name: service }).check()
+  await chooseDate(page, date)
+  const first = times(page).and(page.locator(`[value^="${date}"]`)).first()
   await first.check()
-  return (await first.getAttribute('value')) ?? ''
+  const startsAt = await first.inputValue()
+  await page.getByRole('button', { name: 'Book it' }).click()
+  await expect(page.getByRole('heading', { name: 'Where’s the car?' })).toBeFocused()
+  return startsAt
+}
+
+async function expectNoSidewaysScrolling(page: Page) {
+  const sideways = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
+  expect(sideways).toBeLessThanOrEqual(0)
 }
 
 async function cancelOnPage(page: Page) {
@@ -29,15 +41,11 @@ async function cancelOnPage(page: Page) {
 
 test('a customer books a job, keeps the private link and cancels with it', async ({ page }) => {
   await page.goto('/')
-  await page.getByRole('radio', { name: 'Interior detail' }).check()
-  await chooseDate(page, mondayFor(0))
-  const startsAt = await chooseFirstTime(page)
-  await expect(page.getByRole('complementary')).toContainText('$150')
+  await expectNoSidewaysScrolling(page)
+  const startsAt = await chooseJob(page, mondayFor(0), 'Interior detail')
+  await expect(receipt(page)).toContainText('$150')
   await fillInDetails(page)
-
-  const sideways = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
-  expect(sideways).toBeLessThanOrEqual(0)
-
+  await expectNoSidewaysScrolling(page)
   await bookButton(page).click()
 
   await expect(page.getByRole('heading', { name: 'You’re booked' })).toBeFocused()
@@ -55,13 +63,12 @@ test('a customer books a job, keeps the private link and cancels with it', async
   await page.getByRole('button', { name: 'Book another time' }).click()
   await page.getByRole('radio', { name: 'Interior detail' }).check()
   await chooseDate(page, mondayFor(0))
-  await expect(times(page).first()).toHaveValue(startsAt)
+  await expect(page.locator(`input[value="${startsAt}"]`)).toBeVisible()
 })
 
 test('a customer whose time was just taken keeps their details and chooses another', async ({ page, request }) => {
   await page.goto('/')
-  await chooseDate(page, mondayFor(1))
-  const wanted = await chooseFirstTime(page)
+  const wanted = await chooseJob(page, mondayFor(1))
   await fillInDetails(page)
   const otherCustomer = await bookThroughApi(request, wanted)
 
@@ -69,10 +76,13 @@ test('a customer whose time was just taken keeps their details and chooses anoth
 
   await expect(page.getByRole('alert')).toContainText('has just been taken')
   await expect(page.getByLabel('Address')).toHaveValue(SAM.address)
-  await expect(page.locator(`input[value="${wanted}"]`)).toHaveCount(0)
+  await page.getByRole('button', { name: 'Choose another time' }).click()
+  const another = page.getByRole('group', { name: 'Other times' }).getByRole('button').first()
+  await expect(another).toBeFocused()
 
-  await chooseFirstTime(page)
+  await another.click()
   await expect(page.getByRole('alert')).toHaveCount(0)
+  await expect(bookButton(page)).toBeFocused()
   await bookButton(page).click()
   await expect(page.getByRole('heading', { name: 'You’re booked' })).toBeVisible()
 
@@ -84,11 +94,7 @@ test('a customer whose time was just taken keeps their details and chooses anoth
 
 test('missing details are named, and the first one gets the focus', async ({ page }) => {
   await page.goto('/')
-  await chooseDate(page, mondayFor(2))
-  await bookButton(page).click()
-  await expect(page.getByRole('alert')).toContainText('Choose a time')
-
-  await chooseFirstTime(page)
+  await chooseJob(page, mondayFor(2))
   await fillInDetails(page)
   await page.getByLabel('Phone').fill(' ')
   await page.getByLabel('Email').fill('sam')
@@ -98,6 +104,9 @@ test('missing details are named, and the first one gets the focus', async ({ pag
   await expect(page.getByText('Enter an email address, like name@example.com.')).toBeVisible()
   await expect(page.getByLabel('Phone')).toBeFocused()
   await expect(page.getByLabel('Phone')).toHaveAccessibleDescription('Enter a phone number we can reach you on.')
+
+  await page.getByLabel('Phone').fill(SAM.phone)
+  await expect(page.getByText('Enter a phone number we can reach you on.')).toHaveCount(0)
 })
 
 test('a day without open times offers the next day', async ({ page }) => {
@@ -107,6 +116,8 @@ test('a day without open times offers the next day', async ({ page }) => {
   await chooseDate(page, sunday.toISOString().slice(0, 10))
 
   await expect(page.getByText('No open times on Sunday')).toBeVisible()
+  await page.getByRole('button', { name: 'Book it' }).click()
+  await expect(page.getByRole('alert')).toContainText('Choose a time')
   await page.getByRole('button', { name: 'Show Monday' }).click()
 
   await expect(times(page).first()).toBeVisible()
@@ -114,8 +125,7 @@ test('a day without open times offers the next day', async ({ page }) => {
 
 test('a lost connection keeps the details and says what to do', async ({ page }) => {
   await page.goto('/')
-  await chooseDate(page, mondayFor(4))
-  await chooseFirstTime(page)
+  await chooseJob(page, mondayFor(4))
   await fillInDetails(page)
   await page.route('**/api/bookings', (route) => route.abort())
 
@@ -124,6 +134,60 @@ test('a lost connection keeps the details and says what to do', async ({ page })
   await expect(page.getByRole('alert')).toContainText('couldn’t confirm your booking')
   await expect(page.getByLabel('Name')).toHaveValue(SAM.name)
   await expect(bookButton(page)).toBeEnabled()
+})
+
+test('going back to change the job keeps the job and the details', async ({ page }) => {
+  await page.goto('/')
+  const startsAt = await chooseJob(page, mondayFor(6), 'Full detail')
+  await fillInDetails(page)
+
+  await page.goBack()
+  await expect(page.getByRole('radio', { name: 'Full detail' })).toBeChecked()
+  await expect(page.locator(`input[value="${startsAt}"]`)).toBeChecked()
+  await page.getByRole('radio', { name: 'Interior detail' }).check()
+  await page.getByRole('button', { name: 'Book it' }).click()
+
+  await expect(receipt(page)).toContainText('Interior detail')
+  await expect(page.getByLabel('Email')).toHaveValue(SAM.email)
+})
+
+test('refreshing the second page starts at the first one again', async ({ page }) => {
+  await page.goto('/details')
+
+  await expect(page.getByRole('heading', { name: 'Drag the dirt off' })).toBeVisible()
+})
+
+test('the dirt can be dragged off the car, also with the keyboard', async ({ page }) => {
+  await page.goto('/')
+  const slider = page.getByRole('slider', { name: 'Drag to clean the car' })
+  const box = await slider.boundingBox()
+  if (!box) {
+    throw new Error('The car is not on the page')
+  }
+
+  await page.mouse.move(box.x + box.width * 0.56, box.y + box.height * 0.66)
+  await page.mouse.down()
+  await page.mouse.move(box.x + box.width * 0.9, box.y + box.height * 0.66, { steps: 5 })
+  await page.mouse.up()
+  expect(Number(await slider.inputValue())).toBeGreaterThan(80)
+
+  await slider.press('Home')
+  await expect(slider).toHaveValue('0')
+  await slider.press('ArrowRight')
+  await expect(slider).toHaveValue('1')
+})
+
+test('every good answer cleans more of the car', async ({ page }) => {
+  await page.goto('/')
+  await chooseJob(page, mondayFor(7))
+  const cleaned = () =>
+    page.locator('.wiped-car').evaluate((car) => parseFloat(getComputedStyle(car).getPropertyValue('--cleaned')))
+  expect(await cleaned()).toBe(0)
+
+  await page.getByLabel('Address').fill(SAM.address)
+  await expect.poll(cleaned).toBeGreaterThan(0)
+  await fillInDetails(page)
+  await expect.poll(cleaned).toBe(100)
 })
 
 test('a link that is not valid says so', async ({ page }) => {

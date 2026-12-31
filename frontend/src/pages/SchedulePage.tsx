@@ -1,68 +1,131 @@
 import { Fragment, useState } from 'react'
 import { listJobs, type Job } from '../api/detailerApi'
+import { Photo } from '../car/Photo'
+import { SIDE_CLEAN, STRIP } from '../car/pictures'
+import { WipedCar } from '../car/WipedCar'
+import { DayNavigator } from '../components/DayNavigator'
 import { JobStop } from '../components/JobStop'
 import { PageTitle } from '../components/PageTitle'
 import { TryAgain } from '../components/TryAgain'
-import { addDays, duration, fullDate, plural, price, time, today } from '../format'
+import { TwoPanels } from '../components/TwoPanels'
+import { cssVariables } from '../cssVariables'
+import { dayOfMonth, duration, minutesOf, month, plural, price, time, today, weekday } from '../format'
 import { useLoaded } from '../useLoaded'
+import './SchedulePage.css'
 
 export function SchedulePage() {
   const [date, setDate] = useState(today)
-  const jobs = useLoaded(date, (signal) => listJobs(date, signal))
+  const [completedHere, setCompletedHere] = useState<number[]>([])
+  const loaded = useLoaded(date, (signal) => listJobs(date, signal))
+
+  const jobs = (loaded.state === 'ready' ? loaded.value : []).map((job): Job =>
+    completedHere.includes(job.id) ? { ...job, status: 'COMPLETED' } : job,
+  )
+  const stops = jobs.filter(isOn)
+  const nothingBooked = loaded.state === 'ready' && jobs.length === 0
+  const minutesPlanned = stops.reduce((sum, job) => sum + minutesOf(job.endsAt) - minutesOf(job.startsAt), 0)
+
+  function summary() {
+    if (loaded.state === 'loading') {
+      return 'Loading the day…'
+    }
+    return loaded.state === 'ready' ? summaryOf(stops) : ''
+  }
+
+  const yellow = (
+    <>
+      <div className="intro">
+        {/* The buttons below keep the focus, so the detailer can step through several days. */}
+        <PageTitle tab="Schedule" focus={false}>
+          {`${weekday(date)}\n${dayOfMonth(date)} ${month(date)}`}
+        </PageTitle>
+        <p className="lead" role="status">
+          {summary()}
+        </p>
+        <DayNavigator date={date} onChange={setDate} />
+      </div>
+      {stops.length > 0 && <Progress stops={stops} />}
+    </>
+  )
 
   return (
-    <>
-      {/* The buttons below keep the focus, so the detailer can step through several days. */}
-      <PageTitle focus={false}>{fullDate(date)}</PageTitle>
-      <p className="lead" role="status">
-        {jobs.state === 'ready' ? summary(jobs.value) : jobs.state === 'loading' && 'Loading the day…'}
-      </p>
-      <div className="day-buttons">
-        <button type="button" className="button" onClick={() => setDate(addDays(date, -1))}>
-          Previous day
-        </button>
-        <button type="button" className="button" onClick={() => setDate(today())}>
-          Today
-        </button>
-        <button type="button" className="button" onClick={() => setDate(addDays(date, 1))}>
-          Next day
-        </button>
-        <input
-          type="date"
-          aria-label="Date"
-          max="9999-12-30"
-          value={date}
-          onChange={(event) => event.target.value && event.target.validity.valid && setDate(event.target.value)}
-        />
-      </div>
-      {jobs.state === 'failed' && <TryAgain what="the day" onRetry={jobs.reload} />}
-      {jobs.state === 'ready' && jobs.value.length > 0 && <Route jobs={jobs.value} onChanged={jobs.reload} />}
-    </>
+    <TwoPanels className={nothingBooked ? 'schedule-page empty' : 'schedule-page'} yellow={yellow}>
+      {nothingBooked ? (
+        <Photo picture={SIDE_CLEAN} alt="The Audi, clean and parked" />
+      ) : (
+        <section
+          className={minutesPlanned > 180 ? 'black-panel' : 'black-panel quiet'}
+          aria-label="Jobs"
+          style={cssVariables({ '--minute': heightOfAMinute(jobs) })}
+        >
+          {loaded.state === 'failed' && <TryAgain what="the day" onRetry={loaded.reload} />}
+          <Route
+            jobs={jobs}
+            onCompleted={(id) => setCompletedHere([...completedHere, id])}
+            onChangedElsewhere={loaded.reload}
+          />
+        </section>
+      )}
+    </TwoPanels>
   )
 }
 
-function Route({ jobs, onChanged }: { jobs: Job[]; onChanged: () => void }) {
+interface RouteProps {
+  jobs: Job[]
+  onCompleted: (id: number) => void
+  onChangedElsewhere: () => void
+}
+
+function Route({ jobs, onCompleted, onChangedElsewhere }: RouteProps) {
   const lastStop = jobs.findLast(isOn)
   return (
-    <ol className="stops">
+    <ol>
       {jobs.map((job) => (
         <Fragment key={job.id}>
-          <JobStop job={job} onChanged={onChanged} />
-          {isOn(job) && job !== lastStop && <li className="drive">{duration(job.travelMinutes)} to drive</li>}
+          <JobStop job={job} onCompleted={() => onCompleted(job.id)} onChangedElsewhere={onChangedElsewhere} />
+          {isOn(job) && job !== lastStop && (
+            <li className="drive" style={cssVariables({ '--minutes': job.travelMinutes })}>
+              <span>{duration(job.travelMinutes)} to drive</span>
+            </li>
+          )}
         </Fragment>
       ))}
     </ol>
   )
 }
 
-function summary(jobs: Job[]): string {
-  const stops = jobs.filter(isOn)
+/** The car gets cleaner with every job that is done. */
+function Progress({ stops }: { stops: Job[] }) {
+  const completed = stops.filter((job) => job.status === 'COMPLETED').length
+  return (
+    <div className="strip">
+      <p>
+        {completed} of {plural(stops.length, 'job')} completed
+      </p>
+      <WipedCar car={STRIP} cleaned={(completed / stops.length) * 100} />
+    </div>
+  )
+}
+
+function summaryOf(stops: Job[]): string {
   const [first] = stops
   if (!first) {
     return 'No jobs booked.'
   }
   const total = stops.reduce((sum, job) => sum + job.priceCents, 0)
-  return `${plural(stops.length, 'job')}, ${price(total)}. First stop at ${time(first.startsAt)}.`
+  return `${plural(stops.length, 'job')}, ${price(total)}. First\u00a0stop at ${time(first.startsAt)}.`
+}
+
+/**
+ * Jobs are drawn to scale, so a long job looks long. The scale lets the whole day fit on the screen when it can, but
+ * never makes a job too low for its text, which “--lowest” in the stylesheet decides.
+ */
+function heightOfAMinute(jobs: Job[]): string {
+  const stops = jobs.filter(isOn)
+  const [first, last] = [stops[0], stops.at(-1)]
+  const minutes = first && last ? minutesOf(last.endsAt) - minutesOf(first.startsAt) : 0
+  const header = 126 + (jobs.length - stops.length) * 64
+  return `clamp(var(--lowest), calc((100svh - ${header}px) / ${Math.max(minutes, 200)}), 2.8px)`
 }
 
 function isOn(job: Job): boolean {

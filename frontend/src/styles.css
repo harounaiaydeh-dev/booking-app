@@ -1,30 +1,72 @@
+/* What every page shares. Each page has its own stylesheet next to it. */
+
 :root {
-  --ink: #10242c;
-  --ink-hover: #1c3b47;
-  --soft: #50656e;
-  --mist: #eaf1f3;
-  --line: #c9d6da;
-  --edge: #758b94;
-  --paper: #fff;
-  /* The yellow of a microfibre towel. It marks whatever is chosen. */
-  --towel: #ffd23f;
-  --red: #a3271b;
-  --red-ink: #6d180f;
-  --red-paper: #fdeeea;
-  --focus: #1b7fa3;
+  --font: 'Rubik Variable', system-ui, sans-serif;
+  --yellow: #f7c600;
+  --yellow-light: #ffdc4a;
+  --yellow-dark: #e0b200;
+  /* The yellow at the top of the car pictures, so they blend into the page. */
+  --yellow-studio: #fbc20c;
+  --ink: #111214;
+  --ink-light: #2f3238;
+  --grey: #2a2c31;
+  --grey-light: #41444b;
+  --line: #34363b;
+  --quiet: #c9cbd0;
 }
 
-*,
-::before,
-::after {
+* {
   box-sizing: border-box;
 }
 
 body {
   margin: 0;
-  background: var(--mist);
-  color: var(--ink);
-  font: 400 16px/1.5 'Archivo Variable', system-ui, sans-serif;
+  background: var(--ink);
+  color: #fff;
+  font: 400 18px/1.4 var(--font);
+}
+
+#root {
+  display: flex;
+  flex-direction: column;
+  min-height: 100svh;
+}
+
+main {
+  flex: 1 0 auto;
+}
+
+h1,
+h2,
+h3,
+p,
+ol,
+ul,
+dl,
+dd,
+figure,
+fieldset {
+  margin: 0;
+  padding: 0;
+}
+
+ol,
+ul {
+  list-style: none;
+}
+
+fieldset {
+  min-width: 0;
+  border: 0;
+}
+
+legend {
+  padding: 0;
+}
+
+img,
+svg {
+  display: block;
 }
 
 button,
@@ -35,384 +77,96 @@ input {
 
 button {
   cursor: pointer;
+  border: 0;
+  border-radius: 4px;
+
+  &:disabled {
+    cursor: default;
+  }
 }
 
-button:disabled {
-  cursor: default;
-  opacity: 0.6;
+h1 {
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  line-height: 0.92;
 }
 
-:focus-visible,
-.choice:has(:focus-visible) {
-  outline: 3px solid var(--focus);
+:focus-visible {
+  outline: 3px solid #2b7bff;
   outline-offset: 2px;
 }
 
-.brand,
-main {
-  max-width: 1040px;
-  margin: 0 auto;
-  padding-inline: 20px;
+/* These receive the focus from the page, not from the keyboard. */
+[tabindex='-1']:focus {
+  outline: 0;
 }
 
 .brand {
-  padding-top: 28px;
-  font-weight: 700;
-  font-stretch: 112%;
-}
-
-main {
-  padding-bottom: 72px;
-}
-
-/* Type */
-
-h1 {
-  margin: 28px 0 14px;
-  font-size: clamp(34px, 7vw, 56px);
   font-weight: 800;
-  font-stretch: 118%;
-  line-height: 1.02;
-  letter-spacing: -0.025em;
-  text-wrap: balance;
+  font-size: 19px;
 }
 
-h1:focus {
-  outline: none;
+.hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
 }
 
-h2,
-legend {
-  margin: 0 0 14px;
-  padding: 0;
-  font-size: 21px;
-  font-weight: 700;
-  font-stretch: 108%;
-  line-height: 1.2;
+/* Something went wrong, or needs attention. */
+.message {
+  background: var(--ink);
+  color: #fff;
+  font-weight: 500;
+  font-size: 16px;
+  border-radius: 4px;
+  padding: 12px 15px;
+
+  &.light {
+    background: #fff;
+    color: var(--ink);
+  }
 }
 
-h3 {
-  margin: 16px 0 8px;
-  color: var(--soft);
-  font-size: 15px;
-  font-weight: 600;
+.try-again {
+  background: #fff;
+  color: var(--ink);
+  border-radius: 4px;
+  padding: 24px;
+  font-size: 20px;
+
+  button {
+    background: var(--ink);
+    color: #fff;
+    font-weight: 700;
+    padding: 15px 24px;
+    margin-top: 16px;
+  }
 }
-
-.lead {
-  max-width: 46ch;
-  margin: 0 0 32px;
-  color: var(--soft);
-  font-size: 18px;
-}
-
-.quiet {
-  color: var(--soft);
-}
-
-/* Layout */
-
-.columns {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 16px 40px;
-}
-
-.narrow {
-  max-width: 560px;
-}
-
-fieldset {
-  min-width: 0;
-  margin: 0 0 40px;
-  padding: 0;
-  border: 0;
-}
-
-section {
-  margin-top: 28px;
-}
-
-section p,
-.link {
-  margin: 0 0 10px;
-}
-
-/* Choices */
 
 .choice {
   position: relative;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: var(--paper);
   cursor: pointer;
-}
+  border-radius: 4px;
 
-.choice:hover {
-  border-color: var(--edge);
-}
-
-.choice input {
-  position: absolute;
-  inset: 0;
-  margin: 0;
-  opacity: 0;
-  cursor: pointer;
-}
-
-.choice:has(:checked) {
-  border-color: var(--ink);
-  background: var(--towel);
-}
-
-.services {
-  display: grid;
-  gap: 8px;
-}
-
-.service {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  padding: 14px 16px;
-  font-size: 18px;
-}
-
-.service small {
-  color: var(--soft);
-  font-size: 15px;
-}
-
-.service:has(:checked) small {
-  color: var(--ink);
-}
-
-.price {
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-}
-
-.days {
-  display: flex;
-  gap: 8px;
-  margin: 0 -5px;
-  padding: 5px 5px 10px;
-  overflow-x: auto;
-}
-
-.day {
-  flex: 0 0 62px;
-  padding: 8px 0;
-  font-size: 14px;
-  line-height: 1.25;
-  text-align: center;
-}
-
-.day b {
-  display: block;
-  font-size: 22px;
-  font-variant-numeric: tabular-nums;
-}
-
-.times {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
-  gap: 8px;
-}
-
-.time {
-  padding: 10px 0;
-  border-radius: 6px;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  text-align: center;
-}
-
-.times-loading {
-  min-height: 260px;
-}
-
-.empty {
-  margin-top: 14px;
-  padding: 16px;
-  border: 1px dashed var(--edge);
-  border-radius: 8px;
-  background: var(--paper);
-}
-
-.empty b {
-  display: block;
-}
-
-/* Fields */
-
-.field {
-  margin-bottom: 14px;
-}
-
-.field label,
-.later {
-  font-weight: 600;
-}
-
-.field input,
-.later input,
-.link input {
-  display: block;
-  width: 100%;
-  padding: 11px 12px;
-  border: 1px solid var(--edge);
-  border-radius: 6px;
-  background: var(--paper);
-  font-weight: 400;
-}
-
-.field input,
-.later input {
-  margin-top: 5px;
-}
-
-.later {
-  display: block;
-  max-width: 220px;
-}
-
-.field input[aria-invalid='true'] {
-  border-color: var(--red);
-}
-
-.problem {
-  color: var(--red);
-  font-size: 14px;
-  font-weight: 500;
-}
-
-.notice {
-  margin: 14px 0;
-  padding: 12px 14px;
-  border: 1px solid var(--red);
-  border-radius: 8px;
-  background: var(--red-paper);
-  color: var(--red-ink);
-}
-
-/* Cards and buttons */
-
-.card {
-  padding: 22px 20px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: var(--paper);
-}
-
-.route {
-  margin: 16px 0 0;
-  padding: 0;
-  list-style: none;
-}
-
-.route li {
-  position: relative;
-  padding: 0 0 16px 28px;
-}
-
-.route li::before {
-  position: absolute;
-  top: 5px;
-  left: 3px;
-  width: 15px;
-  height: 15px;
-  border: 3px solid var(--ink);
-  border-radius: 50%;
-  background: var(--towel);
-  content: '';
-}
-
-.route li:not(:last-child)::after {
-  position: absolute;
-  top: 20px;
-  bottom: -5px;
-  left: 9.5px;
-  width: 2px;
-  background: var(--ink);
-  content: '';
-}
-
-.total {
-  display: flex;
-  justify-content: space-between;
-  margin: 14px 0 16px;
-  padding-top: 14px;
-  border-top: 1px solid var(--line);
-  font-size: 20px;
-  font-weight: 700;
-}
-
-.main-button {
-  width: 100%;
-  padding: 14px;
-  border: 0;
-  border-radius: 8px;
-  background: var(--ink);
-  color: var(--paper);
-  font-size: 17px;
-  font-weight: 700;
-}
-
-.main-button:hover:enabled {
-  background: var(--ink-hover);
-}
-
-.summary > :last-child {
-  margin: 12px 0 0;
-}
-
-.button {
-  padding: 11px 16px;
-  border: 1px solid var(--ink);
-  border-radius: 8px;
-  background: none;
-  font-weight: 600;
-}
-
-.danger {
-  border-color: var(--red);
-  background: var(--red);
-  color: var(--paper);
-}
-
-.text-button {
-  padding: 8px 0;
-  border: 0;
-  background: none;
-  text-decoration: underline;
-}
-
-.buttons,
-.link {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.link input {
-  flex: 1 1 200px;
-  width: auto;
-  min-width: 0;
-}
-
-@media (min-width: 820px) {
-  .columns {
-    grid-template-columns: minmax(0, 1fr) 330px;
+  input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
   }
 
-  .summary {
-    position: sticky;
-    top: 20px;
-    align-self: start;
+  &:has(:checked) {
+    background: var(--yellow);
+    color: var(--ink);
   }
 
-  .pair {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 14px;
+  &:has(:focus-visible) {
+    outline: 3px solid #2b7bff;
+    outline-offset: 2px;
   }
 }

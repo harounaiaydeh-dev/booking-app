@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { addDays, dayOfMonth, month, today, weekday } from '../format'
 import { Choice } from './Choice'
 
-const DAYS_SHOWN = 9
+const DAYS_SHOWN = 7
 /** The backend offers no times after this many days. */
 const DAYS_AHEAD = 365
 
@@ -12,13 +12,13 @@ interface DayPickerProps {
 }
 
 export function DayPicker({ chosen, onChoose }: DayPickerProps) {
-  const [choosingLater, setChoosingLater] = useState(false)
   const firstDay = today()
   const days = Array.from({ length: DAYS_SHOWN }, (_, index) => addDays(firstDay, index))
+  const [choosingLater, setChoosingLater] = useState(!days.includes(chosen))
 
   return (
     <>
-      <div className="days" role="group" aria-label="Day">
+      <div className="tiles" role="group" aria-label="Day">
         {days.map((date) => (
           <Choice
             key={date}
@@ -26,13 +26,23 @@ export function DayPicker({ chosen, onChoose }: DayPickerProps) {
             value={date}
             chosen={date === chosen}
             onChoose={() => onChoose(date)}
-            className="day"
+            className="tile"
           >
-            {weekday(date, 'short')} <b>{dayOfMonth(date)}</b> {month(date, 'short')}
+            {weekday(date, 'short')} <b>{dayOfMonth(date)}</b>
+            <span className="hidden"> {month(date)}</span>
           </Choice>
         ))}
+        <button
+          type="button"
+          className="tile"
+          aria-label="Pick a later date"
+          aria-expanded={choosingLater}
+          onClick={() => setChoosingLater(!choosingLater)}
+        >
+          Later <b aria-hidden="true">…</b>
+        </button>
       </div>
-      {choosingLater ? (
+      {choosingLater && (
         <label className="later">
           Date
           <input
@@ -44,10 +54,6 @@ export function DayPicker({ chosen, onChoose }: DayPickerProps) {
             onChange={(event) => event.target.value && onChoose(event.target.value)}
           />
         </label>
-      ) : (
-        <button type="button" className="text-button" onClick={() => setChoosingLater(true)}>
-          Pick a later date
-        </button>
       )}
     </>
   )

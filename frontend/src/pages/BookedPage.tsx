@@ -1,8 +1,12 @@
 import { useState } from 'react'
 import type { Confirmation } from '../api/bookingApi'
-import { JobTimes } from '../components/JobTimes'
+import { NumberPlate, ON_BOOKED_PHONE, ON_BOOKED_WIDE } from '../car/NumberPlate'
+import { Photo } from '../car/Photo'
+import { BOOKED } from '../car/pictures'
+import { Brand } from '../components/Brand'
 import { PageTitle } from '../components/PageTitle'
-import { dateOf, fullDate, price, time } from '../format'
+import { dateOf, fullDate, plateDate, price, time } from '../format'
+import './BookedPage.css'
 
 interface BookedPageProps {
   confirmation: Confirmation
@@ -11,6 +15,7 @@ interface BookedPageProps {
 
 export function BookedPage({ confirmation, onOpenBooking }: BookedPageProps) {
   const { serviceName, priceCents, startsAt, endsAt } = confirmation
+  const date = dateOf(startsAt)
   const link = window.location.href
   const [copyResult, setCopyResult] = useState('')
 
@@ -24,35 +29,49 @@ export function BookedPage({ confirmation, onOpenBooking }: BookedPageProps) {
   }
 
   return (
-    <div className="narrow">
-      <PageTitle>You’re booked</PageTitle>
-      <p className="lead">
-        See you on {fullDate(dateOf(startsAt))} at {time(startsAt)}.
-      </p>
-      <div className="card">
-        <h2>
-          {serviceName}, {price(priceCents)}
-        </h2>
-        <JobTimes startsAt={startsAt} endsAt={endsAt} />
+    <main className="customer-page booked-page">
+      <div className="scene">
+        <Brand />
+        <Photo picture={BOOKED} alt={`The Audi, spotless, with ${plateDate(date)} on its number plate`} />
+        <NumberPlate className="wide" text={plateDate(date)} on={ON_BOOKED_WIDE} />
+        <NumberPlate className="narrow" text={plateDate(date)} on={ON_BOOKED_PHONE} />
+        <PageTitle>{'You’re\nbooked'}</PageTitle>
       </div>
-      <section>
-        <h2>Save your private link</h2>
-        <p>
-          Use it to see or cancel this booking. We don’t send emails yet, so this page is the only place you’ll get it.
-        </p>
-        <div className="link">
-          <input readOnly aria-label="Private link" value={link} onFocus={(event) => event.target.select()} />
-          <button type="button" className="button" onClick={copyLink}>
-            Copy link
-          </button>
-        </div>
-        <p className="quiet" role="status">
-          {copyResult}
-        </p>
-        <button type="button" className="text-button" onClick={onOpenBooking}>
-          Open my booking
-        </button>
-      </section>
-    </div>
+      <p className="see-you">
+        See you on {fullDate(date)} at {time(startsAt)}.
+      </p>
+      <div className="facts">
+        <section className="job">
+          <h2>Your booking</h2>
+          <div>
+            <b>{serviceName}</b>
+            <p>{fullDate(date)}</p>
+            <p>
+              {time(startsAt)} to {time(endsAt)}
+            </p>
+          </div>
+          <strong>{price(priceCents)}</strong>
+        </section>
+        <section>
+          <h2>Save your private link</h2>
+          <p>
+            Use it to see or cancel this booking. We don’t send emails yet, so this page is the only place you’ll get
+            it.
+          </p>
+          <div className="link">
+            <input readOnly aria-label="Private link" value={link} onFocus={(event) => event.target.select()} />
+            <button type="button" onClick={copyLink}>
+              Copy link
+            </button>
+          </div>
+          <div className="below">
+            <p role="status">{copyResult}</p>
+            <button type="button" onClick={onOpenBooking}>
+              Open my booking
+            </button>
+          </div>
+        </section>
+      </div>
+    </main>
   )
 }

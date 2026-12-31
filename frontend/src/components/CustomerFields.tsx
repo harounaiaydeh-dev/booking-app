@@ -2,13 +2,13 @@ import type { InputHTMLAttributes } from 'react'
 import type { Customer } from '../api/bookingApi'
 import { HOW_TO_FIX, type CustomerField } from '../customerDetails'
 
-interface CustomerFormProps {
+interface CustomerFieldsProps {
   customer: Customer
   toFix: CustomerField[]
-  onChange: (customer: Customer) => void
+  onChange: (field: CustomerField, value: string) => void
 }
 
-export function CustomerForm({ customer, toFix, onChange }: CustomerFormProps) {
+export function CustomerFields({ customer, toFix, onChange }: CustomerFieldsProps) {
   function field(name: CustomerField, label: string, input: InputHTMLAttributes<HTMLInputElement>) {
     const wrong = toFix.includes(name)
     return (
@@ -20,12 +20,12 @@ export function CustomerForm({ customer, toFix, onChange }: CustomerFormProps) {
           value={customer[name]}
           aria-invalid={wrong}
           aria-describedby={wrong ? `${name}-problem` : undefined}
-          onChange={(event) => onChange({ ...customer, [name]: event.target.value })}
+          onChange={(event) => onChange(name, event.target.value)}
         />
         {wrong && (
-          <span className="problem" id={`${name}-problem`}>
+          <p className="problem" id={`${name}-problem`}>
             {HOW_TO_FIX[name]}
-          </span>
+          </p>
         )}
       </div>
     )
@@ -33,14 +33,14 @@ export function CustomerForm({ customer, toFix, onChange }: CustomerFormProps) {
 
   // The longest values match what the backend accepts.
   return (
-    <fieldset>
-      <legend>Where should we come?</legend>
+    <>
       {field('address', 'Address', { autoComplete: 'street-address', maxLength: 300 })}
+      <h2>Who should we ask for?</h2>
+      {field('name', 'Name', { autoComplete: 'name', maxLength: 100 })}
       <div className="pair">
-        {field('name', 'Name', { autoComplete: 'name', maxLength: 100 })}
         {field('phone', 'Phone', { type: 'tel', autoComplete: 'tel', maxLength: 30 })}
+        {field('email', 'Email', { type: 'email', autoComplete: 'email', maxLength: 254 })}
       </div>
-      {field('email', 'Email', { type: 'email', autoComplete: 'email', maxLength: 254 })}
-    </fieldset>
+    </>
   )
 }

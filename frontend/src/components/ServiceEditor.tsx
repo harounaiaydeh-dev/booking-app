@@ -26,6 +26,7 @@ export function ServiceEditor({ service }: { service: Service }) {
     const input = (
       <input
         id={id}
+        className={value.length > 4 ? 'many-digits' : undefined}
         inputMode="decimal"
         value={value}
         aria-invalid={!!problem}
@@ -39,11 +40,11 @@ export function ServiceEditor({ service }: { service: Service }) {
     return (
       <div className="field">
         <label htmlFor={id}>{label}</label>
-        <div className="with-unit">{name === 'price' ? <>$ {input}</> : <>{input} minutes</>}</div>
+        <div className={`with-unit ${name}`}>{name === 'price' ? <>${input}</> : <>{input} minutes</>}</div>
         {problem && (
-          <span className="problem" id={`${id}-problem`}>
+          <p className="message" id={`${id}-problem`}>
             {problem}
-          </span>
+          </p>
         )}
       </div>
     )
@@ -51,11 +52,11 @@ export function ServiceEditor({ service }: { service: Service }) {
 
   return (
     <form className="service-editor" aria-label={service.name} noValidate onSubmit={submit}>
-      <b>{service.name}</b>
+      <h3>{service.name}</h3>
       {number('price', 'Price', price, setPrice, checked && !cents ? 'Enter a price above $0.' : undefined)}
       {number('length', 'Length', length, setLength, checked && !minutes ? 'Enter 1 to 1,440 minutes.' : undefined)}
       <div className="save">
-        <button type="submit" className="button" disabled={saving.state === 'saving'}>
+        <button disabled={saving.state === 'saving'}>
           Save
         </button>
         <SaveResult saving={saving} />

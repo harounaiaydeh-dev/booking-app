@@ -75,10 +75,12 @@ test('the detailer sees the day’s jobs in order, with the drives and the cance
   await openDay(page, date)
 
   await expect(page.getByRole('status')).toContainText('First stop at 9:00 am.')
-  await expect(stops(page).nth(0)).toContainText('9:00 am – 10:00 am')
-  await expect(stops(page).nth(0)).toContainText('You can complete this job once it starts.')
-  await expect(stops(page).nth(1)).toHaveText('30 minutes to drive')
-  await expect(stops(page).nth(2)).toContainText('10:30 am – 11:30 am')
+  // Earlier runs leave cancelled jobs on the same day.
+  const route = stops(page).filter({ hasNotText: 'Cancelled by the customer' })
+  await expect(route.nth(0)).toContainText('9:00 am – 10:00 am')
+  await expect(route.nth(0)).toContainText('You can complete this job once it starts.')
+  await expect(route.nth(1)).toHaveText('30 minutes to drive')
+  await expect(route.nth(2)).toContainText('10:30 am – 11:30 am')
   await expect(stops(page).filter({ hasText: 'Cancelled by the customer' }).first()).toBeVisible()
   await expect(page.getByRole('link', { name: '416-555-0100' }).first()).toHaveAttribute('href', 'tel:416-555-0100')
   await expect(page.getByRole('link', { name: '1 Example Street, Toronto' }).first()).toHaveAttribute(

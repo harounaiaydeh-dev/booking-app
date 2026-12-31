@@ -12,6 +12,12 @@ export function addDays(date: string, days: number): string {
   return moved.toISOString().slice(0, 10)
 }
 
+/** The Monday of the week that a date is in. */
+export function startOfWeek(date: string): string {
+  const daysSinceMonday = (new Date(date).getUTCDay() + 6) % 7
+  return addDays(date, -daysSinceMonday)
+}
+
 /** The Toronto date of a moment. The API always answers in Toronto time, so the date is already written in it. */
 export function dateOf(moment: string): string {
   return moment.slice(0, 10)
@@ -34,14 +40,25 @@ export function fullDate(date: string): string {
   return `${weekday(date)} ${dayOfMonth(date)} ${month(date)}`
 }
 
-/** “9:00 am” */
-export function time(moment: string): string {
-  const [hour = 0, minute = 0] = moment.slice(11, 16).split(':').map(Number)
-  return `${hour % 12 || 12}:${String(minute).padStart(2, '0')} ${isMorning(moment) ? 'am' : 'pm'}`
+/** “MON 3”, short enough for the car’s number plate */
+export function plateDate(date: string): string {
+  return `${weekday(date, 'short')} ${dayOfMonth(date)}`.toUpperCase()
 }
 
-export function isMorning(moment: string): boolean {
-  return Number(moment.slice(11, 13)) < 12
+/** “9:00 am” */
+export function time(moment: string): string {
+  return clock(minutesOf(moment))
+}
+
+/** “9:00 am”, for a number of minutes after midnight. The space keeps the time on one line. */
+export function clock(minutes: number): string {
+  return `${Math.floor(minutes / 60) % 12 || 12}:${String(minutes % 60).padStart(2, '0')}\u00a0${minutes < 720 ? 'am' : 'pm'}`
+}
+
+/** How long after midnight a moment is, in minutes. */
+export function minutesOf(moment: string): number {
+  const [hour = 0, minute = 0] = moment.slice(11, 16).split(':').map(Number)
+  return hour * 60 + minute
 }
 
 /** “$80”, “$1,250”, or “$79.50” when there are cents */
@@ -65,8 +82,7 @@ export function duration(minutes: number): string {
 
 export function endOf(startsAt: string, minutes: number): string {
   // Moving the clock reading directly is safe: working hours never cross midnight or a clock change.
-  const [hour = 0, minute = 0] = startsAt.slice(11, 16).split(':').map(Number)
-  const end = hour * 60 + minute + minutes
+  const end = minutesOf(startsAt) + minutes
   const pad = (part: number) => String(part).padStart(2, '0')
   return `${startsAt.slice(0, 11)}${pad(Math.floor(end / 60))}:${pad(end % 60)}${startsAt.slice(16)}`
 }
@@ -76,6 +92,7 @@ export function plural(count: number, unit: string): string {
   return `${count} ${unit}${count === 1 ? '' : 's'}`
 }
 
+/** Some browsers shorten to “Wed.” and others to “Wed”. */
 function datePart(date: string, part: Intl.DateTimeFormatOptions): string {
-  return new Intl.DateTimeFormat('en-CA', { ...part, timeZone: 'UTC' }).format(new Date(date))
+  return new Intl.DateTimeFormat('en-CA', { ...part, timeZone: 'UTC' }).format(new Date(date)).replace('.', '')
 }

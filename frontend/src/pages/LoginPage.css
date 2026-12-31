@@ -1,0 +1,194 @@
+/* The garage is dark until the login is right. Then the lights come on. */
+
+.login-page {
+  display: grid;
+  grid-template-columns: minmax(0, 39fr) minmax(0, 61fr);
+
+  form {
+    display: flex;
+    flex-direction: column;
+    padding: 28px 36px 40px;
+    background: var(--yellow);
+    color: var(--ink);
+  }
+
+  /* The sign in the garage already says it. */
+  .brand {
+    display: none;
+  }
+
+  h1 {
+    margin: 0 0 0.2em -0.04em;
+    padding-top: 8px;
+    font-size: min(11.6vw, 21svh);
+  }
+
+  .lead {
+    margin-bottom: auto;
+    padding-bottom: 24px;
+    font-weight: 500;
+    font-size: clamp(18px, 1.6vw, 26px);
+    line-height: 1.3;
+    text-wrap: balance;
+  }
+
+  .message {
+    margin-bottom: 18px;
+  }
+
+  label {
+    display: block;
+    margin-bottom: 18px;
+    font-weight: 700;
+  }
+
+  input {
+    display: block;
+    width: 100%;
+    margin-top: 7px;
+    padding: clamp(14px, 2.3svh, 23px) 18px;
+    border: 0;
+    border-radius: 4px;
+    background: #fff;
+    font-weight: 500;
+    font-size: 21px;
+  }
+
+  button {
+    margin-top: 6px;
+    padding: 21px;
+    background: var(--ink);
+    color: #fff;
+    font-weight: 700;
+    font-size: 22px;
+
+    &:hover {
+      background: var(--ink-light);
+    }
+
+    &:disabled {
+      opacity: 0.7;
+    }
+  }
+
+  .garage {
+    position: relative;
+    overflow: hidden;
+    /* The wall in the night picture. */
+    background: #393320;
+    transition: background 0.45s 0.1s;
+
+    img {
+      position: absolute;
+      left: 0;
+      bottom: 0;
+      width: 100%;
+      height: auto;
+      mask-image: linear-gradient(#0000, #000 14%);
+    }
+  }
+
+  .sign {
+    position: absolute;
+    z-index: 1;
+    left: 0.24em;
+    top: 0.2em;
+    color: var(--yellow);
+    font-weight: 800;
+    font-size: min(13.2vw, calc((100svh - 30.5vw) * 0.4));
+    line-height: 0.87;
+    letter-spacing: -0.045em;
+    transition: color 0.45s 0.1s;
+  }
+
+  .night,
+  .day {
+    transition: opacity 0.45s 0.1s;
+  }
+
+  .day {
+    opacity: 0;
+  }
+
+  &.lit {
+    .garage {
+      background: var(--yellow-studio);
+    }
+
+    .sign {
+      color: var(--ink);
+    }
+
+    .night {
+      opacity: 0;
+    }
+
+    .day {
+      opacity: 1;
+    }
+  }
+}
+
+@media (max-width: 1180px) {
+  .login-page form {
+    padding: 28px 28px 34px;
+  }
+}
+
+@media (max-width: 1000px) {
+  .login-page {
+    display: flex;
+    flex-direction: column;
+
+    .garage {
+      order: -1;
+      flex: 1 0 62vw;
+      max-height: 94vw;
+    }
+
+    .sign {
+      display: none;
+    }
+
+    .brand {
+      display: block;
+    }
+
+    form {
+      padding: 24px 32px 40px;
+    }
+
+    h1 {
+      padding-top: 18px;
+      font-size: 17vw;
+    }
+
+    .lead {
+      margin-bottom: 0;
+    }
+  }
+}
+
+@media (max-width: 700px) {
+  .login-page {
+    form {
+      padding: 18px 18px 28px;
+    }
+
+    h1 {
+      padding-top: 14px;
+      font-size: 21vw;
+    }
+
+    .lead {
+      padding-bottom: 18px;
+      font-size: 18px;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .login-page * {
+    transition: none !important;
+  }
+}

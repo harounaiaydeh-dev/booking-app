@@ -9,6 +9,12 @@ export interface Service {
   durationMinutes: number
 }
 
+/** What the customer picked, before giving their details. */
+export interface ChosenJob {
+  service: Service
+  startsAt: string
+}
+
 export interface Customer {
   name: string
   email: string

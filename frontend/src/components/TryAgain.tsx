@@ -1,8 +1,10 @@
 export function TryAgain({ what, onRetry }: { what: string; onRetry: () => void }) {
   return (
-    <div className="notice" role="alert">
-      <b>We couldn’t load {what}.</b> Check your connection.{' '}
-      <button type="button" className="text-button" onClick={onRetry}>
+    <div className="try-again" role="alert">
+      <p>
+        <b>We couldn’t load {what}.</b> Check your connection.
+      </p>
+      <button type="button" onClick={onRetry}>
         Try again
       </button>
     </div>

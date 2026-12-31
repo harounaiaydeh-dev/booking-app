@@ -1,7 +1,9 @@
+// First, so that each page’s own styles can change the shared ones.
+import './DetailerPages.css'
 import { useEffect, useState, type MouseEvent } from 'react'
 import { isLoggedIn, LOGGED_OUT, logOut } from '../api/detailerApi'
+import { Brand } from '../components/Brand'
 import { TryAgain } from '../components/TryAgain'
-import '../detailer.css'
 import { useLoaded } from '../useLoaded'
 import { DashboardPage } from './DashboardPage'
 import { LoginPage } from './LoginPage'
@@ -29,18 +31,18 @@ export function DetailerPages({ path, goTo }: DetailerPagesProps) {
     return () => window.removeEventListener(LOGGED_OUT, reload)
   }, [reload])
 
-  if (session.state === 'ready' && session.value) {
-    return <LoggedIn path={path} goTo={goTo} onLoggedOut={reload} />
+  if (session.state === 'ready') {
+    return session.value ? (
+      <LoggedIn path={path} goTo={goTo} onLoggedOut={reload} />
+    ) : (
+      <LoginPage onLoggedIn={reload} />
+    )
   }
   return (
-    <>
-      <header className="brand">Detail Booking</header>
-      <main>
-        {session.state === 'loading' && <p className="quiet">Loading…</p>}
-        {session.state === 'failed' && <TryAgain what="this page" onRetry={reload} />}
-        {session.state === 'ready' && <LoginPage onLoggedIn={reload} />}
-      </main>
-    </>
+    <main className="opening">
+      <Brand />
+      {session.state === 'loading' ? <p>Loading…</p> : <TryAgain what="this page" onRetry={reload} />}
+    </main>
   )
 }
 
@@ -69,32 +71,32 @@ function LoggedIn({ path, goTo, onLoggedOut }: DetailerPagesProps & { onLoggedOu
 
   return (
     <>
-      <header className="brand detailer-header">
-        <span>Detail Booking</span>
-        <nav aria-label="Pages">
-          {TABS.map((tab) => (
-            <a
-              key={tab.path}
-              href={tab.path}
-              aria-current={tab === current ? 'page' : undefined}
-              onClick={(event) => open(event, tab.path)}
-            >
-              {tab.label}
-            </a>
-          ))}
-        </nav>
-        <button type="button" className="text-button" onClick={leave}>
-          Log out
-        </button>
-      </header>
-      <main>
+      <div className="detailer-header">
+        <Brand />
+        <div className="menu">
+          <nav aria-label="Pages">
+            {TABS.map((tab) => (
+              <a
+                key={tab.path}
+                href={tab.path}
+                aria-current={tab === current ? 'page' : undefined}
+                onClick={(event) => open(event, tab.path)}
+              >
+                {tab.label}
+              </a>
+            ))}
+          </nav>
+          <button type="button" onClick={leave}>
+            Log out
+          </button>
+        </div>
         {logOutFailed && (
-          <p className="notice" role="alert">
+          <p className="message light" role="alert">
             <b>You’re still logged in.</b> Check your connection and log out again.
           </p>
         )}
-        <Page />
-      </main>
+      </div>
+      <Page />
     </>
   )
 }
