@@ -15,7 +15,7 @@ This app shows customers only the times that really work. It also stops two peop
 ## What it does
 
 ### UC1: Book a job
-- **Main flow:** The customer picks a service, a date and an open time, then enters their name, contact details and address. The app confirms the booking.
+- **Main flow:** The customer picks a service, a date and an open time. On the next page they enter their name, contact details and address. The app confirms the booking.
 - **Error cases:** The time was just taken by someone else; the time is in the past or outside working hours; a required field is missing.
 
 ### UC2: Cancel a booking
@@ -57,7 +57,7 @@ Good places to start reading:
 - [`BookingRules`](backend/src/main/java/com/detailbooking/domain/BookingRules.java) decides when a job can start.
 - [`BookJob`](backend/src/main/java/com/detailbooking/application/BookJob.java) is the use case for making a booking.
 - [`JpaBookings`](backend/src/main/java/com/detailbooking/adapter/persistence/JpaBookings.java) prevents double bookings.
-- [`BookingForm`](frontend/src/components/BookingForm.tsx) is the page where a customer books. All its calls to the backend go through [`bookingApi`](frontend/src/api/bookingApi.ts).
+- [`CustomerPages`](frontend/src/pages/CustomerPages.tsx) leads a customer through booking, one page at a time. All calls to the backend go through [`bookingApi`](frontend/src/api/bookingApi.ts).
 - [`BusinessStats`](backend/src/main/java/com/detailbooking/domain/BusinessStats.java) works out the dashboard figures.
 - [`SecurityConfig`](backend/src/main/java/com/detailbooking/adapter/security/SecurityConfig.java) keeps everyone else out of the detailer’s pages.
 
@@ -165,7 +165,8 @@ The two biggest decisions have their own pages: [Clean Architecture](docs/decisi
 - **Cancelling:** a cancelled time can be booked again. A booking cannot be cancelled twice, or after the job starts.
 - **Clock changes:** opening hours stay correct on the days the clocks change.
 - **Bad input:** missing details, impossible dates and text the database cannot store are refused with a clear message.
-- **Customer pages:** a real browser books, cancels, meets a time that was just taken and loses its connection, at computer and phone size.
+- **Customer pages:** a real browser books, cancels, goes back to change the job, meets a time that was just taken and loses its connection, at computer and phone size.
+- **The car:** the dirt can be dragged off with a mouse or the keyboard, and every good answer cleans more of it.
 - **Access:** every detailer address refuses visitors who are not logged in, and changes that another site tries to trigger.
 - **Dashboard:** totals match a small set of bookings added up by hand.
 - **Detailer pages:** a real browser logs in and out, completes a job, changes a price, corrects working hours and adds a day off.
