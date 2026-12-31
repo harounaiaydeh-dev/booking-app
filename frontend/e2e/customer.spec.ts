@@ -109,6 +109,43 @@ test('missing details are named, and the first one gets the focus', async ({ pag
   await expect(page.getByText('Enter a phone number we can reach you on.')).toHaveCount(0)
 })
 
+test('the old times stay until the new ones are there, and can’t be booked', async ({ page }) => {
+  await page.goto('/')
+  await chooseDate(page, mondayFor(0))
+  const oldTime = times(page).and(page.locator(`[value^="${mondayFor(0)}"]`)).first()
+  await expect(oldTime).toBeChecked()
+
+  let answer = () => {}
+  const waiting = new Promise<void>((resolve) => (answer = resolve))
+  await page.route('**/api/availability?*', async (route) => {
+    await waiting
+    await route.continue()
+  })
+  await page.getByLabel('Date', { exact: true }).fill(mondayFor(1))
+  await page.getByRole('button', { name: 'Book it' }).click()
+  await expect(page.getByRole('alert')).toHaveText('Choose a time for your booking.')
+  await expect(oldTime).toBeVisible()
+  await expect(page).toHaveURL('/')
+
+  answer()
+  await expect(times(page).and(page.locator(`[value^="${mondayFor(1)}"]`)).first()).toBeChecked()
+  await expect(oldTime).toBeHidden()
+  await expect(page.getByRole('alert')).toBeHidden()
+})
+
+test('people who asked for less motion get no fades', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.addInitScript(() => {
+    document.startViewTransition = () => {
+      throw new Error('This would move.')
+    }
+  })
+  await page.goto('/')
+  await chooseJob(page, mondayFor(0))
+  await page.goBack()
+  await expect(page.getByRole('heading', { name: 'Drag the dirt off' })).toBeVisible()
+})
+
 test('a day without open times offers the next day', async ({ page }) => {
   const sunday = new Date(mondayFor(3))
   sunday.setUTCDate(sunday.getUTCDate() - 1)

@@ -1,4 +1,22 @@
 .schedule-page {
+  /* “30 September” is the longest line. */
+  h1 {
+    font-size: min(4.9vw, 13svh);
+  }
+
+  /* The day before stays until the new one is there, and only fades back when that takes long. */
+  h1,
+  .lead,
+  .strip,
+  .black-panel {
+    transition: opacity 0.2s;
+  }
+
+  &.refreshing-day :is(h1, .lead, .strip, .black-panel) {
+    opacity: 0.4;
+    transition: opacity 0.3s 0.35s;
+  }
+
   .week {
     display: grid;
     grid-template-columns: repeat(7, 1fr);
@@ -109,6 +127,9 @@
     border-radius: 4px;
     background: #fff;
     color: var(--ink);
+    transition:
+      background-color 0.6s,
+      color 0.6s;
   }
 
   h2,

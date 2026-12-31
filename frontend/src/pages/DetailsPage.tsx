@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { bookJob, type ChosenJob, type Confirmation, type Customer } from '../api/bookingApi'
 import { ApiError } from '../api/http'
-import { DETAILS } from '../car/pictures'
+import { BOOKED, DETAILS } from '../car/pictures'
+import { usePrepared } from '../car/usePrepared'
 import { WipedCar } from '../car/WipedCar'
 import { Brand } from '../components/Brand'
 import { CustomerFields } from '../components/CustomerFields'
@@ -15,6 +16,8 @@ import './DetailsPage.css'
 
 /** How much of the car is clean after each good answer. The steps end between its doors and wheels. */
 const CLEANED = [0, 27, 51, 74, 100]
+
+const NEXT_PICTURES = [BOOKED]
 
 interface DetailsPageProps {
   job: ChosenJob
@@ -39,6 +42,7 @@ export function DetailsPage(props: DetailsPageProps) {
   // Waits for a pause in the typing, so the car isn’t wiped back and forth.
   const goodAnswers = useSettled(FIELDS.length - fieldsToFix(customer).length)
   const cleaned = CLEANED[goodAnswers] ?? 0
+  usePrepared(NEXT_PICTURES)
 
   useEffect(() => {
     if (timeProblem) {

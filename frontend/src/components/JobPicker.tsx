@@ -25,6 +25,8 @@ export function JobPicker({ services, chosen, onChosen, children }: JobPickerPro
   const service = services.find(({ id }) => id === serviceId) ?? services[0]
   const openTimes = useLoaded(`${serviceId} ${date}`, (signal) => findOpenTimes(serviceId, date, signal))
   const times = openTimes.state === 'ready' ? openTimes.value : []
+  // These times are still the ones for the choice before, so they can’t be booked.
+  const refreshing = openTimes.state === 'ready' && openTimes.refreshing
   // The wanted time only counts while it is open for the chosen service and day. Otherwise the first open one is picked.
   const startsAt = times.find((time) => time === wantedTime) ?? times[0]
 
@@ -40,7 +42,7 @@ export function JobPicker({ services, chosen, onChosen, children }: JobPickerPro
   function submit(event: FormEvent) {
     event.preventDefault()
     setAsked(true)
-    if (service && startsAt) {
+    if (service && startsAt && !refreshing) {
       onChosen({ service, startsAt })
     }
   }
@@ -72,12 +74,20 @@ export function JobPicker({ services, chosen, onChosen, children }: JobPickerPro
         </fieldset>
         <fieldset>
           <legend>What time should we arrive?</legend>
-          {openTimes.state === 'loading' && <p className="quiet">Loading times…</p>}
+          {openTimes.state === 'loading' && <p className="quiet loading">Loading times…</p>}
           {openTimes.state === 'failed' && <TryAgain what="the times" onRetry={openTimes.reload} />}
           {openTimes.state === 'ready' && (
-            <TimePicker date={date} times={times} chosen={startsAt} onChoose={setWantedTime} onChooseDate={chooseDate} />
+            <div className={refreshing ? 'open-times refreshing' : 'open-times'} inert={refreshing} aria-busy={refreshing}>
+              <TimePicker
+                date={date}
+                times={times}
+                chosen={startsAt}
+                onChoose={setWantedTime}
+                onChooseDate={chooseDate}
+              />
+            </div>
           )}
-          {asked && !startsAt && (
+          {asked && (!startsAt || refreshing) && (
             <p className="message light" role="alert">
               Choose a time for your booking.
             </p>

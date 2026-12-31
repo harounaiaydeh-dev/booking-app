@@ -5,6 +5,7 @@ import { Photo } from '../car/Photo'
 import { SIDE_AT_NIGHT, SIDE_CLEAN } from '../car/pictures'
 import { Brand } from '../components/Brand'
 import { PageTitle } from '../components/PageTitle'
+import { prefersLessMotion } from '../fade'
 import './LoginPage.css'
 
 /** How long the lights take to come on after logging in. */
@@ -24,8 +25,7 @@ export function LoginPage({ onLoggedIn }: { onLoggedIn: () => void }) {
     try {
       await logIn(email, password)
       setLit(true)
-      const inAHurry = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-      setTimeout(onLoggedIn, inAHurry ? 0 : LIGHTS_ON)
+      setTimeout(onLoggedIn, prefersLessMotion() ? 0 : LIGHTS_ON)
     } catch (error) {
       const refused = error instanceof ApiError && error.status === 401
       setProblem(

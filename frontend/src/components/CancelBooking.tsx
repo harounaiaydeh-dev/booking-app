@@ -28,6 +28,7 @@ export function CancelBooking({ token, onChanged }: { token: string; onChanged: 
       if (error instanceof ApiError && error.status === 409) {
         // It was cancelled elsewhere or the job has started. Loading it again shows which.
         onChanged()
+        setSending(false)
       } else {
         setProblem('We couldn’t cancel your booking. Check your connection and try again.')
         setSending(false)

@@ -75,6 +75,14 @@ input {
   color: inherit;
 }
 
+button,
+.choice {
+  transition:
+    background-color 0.18s,
+    color 0.18s,
+    opacity 0.18s;
+}
+
 button {
   cursor: pointer;
   border: 0;
@@ -116,6 +124,7 @@ h1 {
 
 /* Something went wrong, or needs attention. */
 .message {
+  animation: appear 0.25s;
   background: var(--ink);
   color: #fff;
   font-weight: 500;
@@ -168,5 +177,43 @@ h1 {
   &:has(:focus-visible) {
     outline: 3px solid #2b7bff;
     outline-offset: 2px;
+  }
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+
+/* What arrives after its page did. The second group is only for the first page, because later the page itself fades. */
+.job-picker,
+.close-ups,
+.day-line,
+.figures,
+:is(.settings-page, .dashboard-page) .black-panel > :not(.loading, .try-again),
+:root:not([data-fade])
+  :is(.login-page, .two-panels.empty > picture, .schedule-page .black-panel > ol, .booking-page .panel) {
+  animation: appear 0.3s;
+}
+
+/* Only a wait that is long enough to notice says so. A short one would just flicker. */
+.loading,
+.try-again {
+  animation: appear 0.3s 0.35s backwards;
+}
+
+/* What is shown until something newer arrives. */
+.refreshing {
+  opacity: 0.4;
+  transition: opacity 0.3s 0.35s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation: none !important;
+    transition: none !important;
   }
 }

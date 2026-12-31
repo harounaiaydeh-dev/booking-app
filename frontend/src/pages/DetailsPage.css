@@ -309,9 +309,3 @@
     }
   }
 }
-
-@media (prefers-reduced-motion: reduce) {
-  .details-page .edge {
-    transition: none;
-  }
-}

@@ -1,0 +1,73 @@
+/* How the page changes from one thing to the next. “fade.ts” starts it and sets “data-fade”. */
+
+::view-transition-group(*),
+::view-transition-old(*),
+::view-transition-new(*) {
+  animation-duration: 0.24s;
+  animation-timing-function: ease;
+}
+
+/* What is not fading can still be clicked. */
+::view-transition {
+  pointer-events: none;
+}
+
+[data-fade='part'] {
+  view-transition-name: none;
+
+  .open-times {
+    view-transition-name: open-times;
+  }
+
+  .schedule-page {
+    h1 {
+      view-transition-name: day;
+    }
+
+    .lead {
+      view-transition-name: day-summary;
+    }
+
+    .strip {
+      view-transition-name: day-progress;
+    }
+
+    .black-panel,
+    > picture {
+      view-transition-name: day-jobs;
+    }
+  }
+}
+
+/* The next page lies on top and is uncovered with a soft edge. */
+[data-fade='forward'],
+[data-fade='back'] {
+  &::view-transition-old(root) {
+    animation: none;
+    mix-blend-mode: normal;
+  }
+
+  &::view-transition-new(root) {
+    animation: wipe 0.55s cubic-bezier(0.45, 0.05, 0.25, 1);
+    mask: linear-gradient(90deg, #000 45%, #0000 55%) 0 0 / 224% 100%;
+    mix-blend-mode: normal;
+  }
+}
+
+[data-fade='back']::view-transition-new(root) {
+  animation-name: wipe-back;
+  mask-image: linear-gradient(270deg, #000 45%, #0000 55%);
+  mask-position: 100% 0;
+}
+
+@keyframes wipe {
+  from {
+    mask-position: 100% 0;
+  }
+}
+
+@keyframes wipe-back {
+  from {
+    mask-position: 0 0;
+  }
+}

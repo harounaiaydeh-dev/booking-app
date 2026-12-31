@@ -51,7 +51,7 @@ export function SettingsPage() {
           {settings.state === 'failed' ? (
             <TryAgain what="your services and hours" onRetry={settings.reload} />
           ) : (
-            <p>Loading your services and hours…</p>
+            <p className="loading">Loading your services and hours…</p>
           )}
         </div>
       )}

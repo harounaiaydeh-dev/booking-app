@@ -1,10 +1,13 @@
 import { listServices, type ChosenJob } from '../api/bookingApi'
-import { CLOSE_UPS } from '../car/pictures'
+import { CLOSE_UPS, DETAILS } from '../car/pictures'
+import { usePrepared } from '../car/usePrepared'
 import { DragToClean } from '../components/DragToClean'
 import { JobPicker } from '../components/JobPicker'
 import { TryAgain } from '../components/TryAgain'
 import { useLoaded } from '../useLoaded'
 import './BookPage.css'
+
+const NEXT_PICTURES = [DETAILS.clean, DETAILS.dirty]
 
 interface BookPageProps {
   /** Set when the customer comes back to change it. */
@@ -15,11 +18,12 @@ interface BookPageProps {
 /** Step one of booking: which service, which day and what time. */
 export function BookPage({ chosen, onChosen }: BookPageProps) {
   const services = useLoaded('services', listServices)
+  usePrepared(NEXT_PICTURES)
 
   return (
     <main className="customer-page book-page">
       <DragToClean returning={chosen !== undefined} />
-      {services.state === 'loading' && <p className="waiting">Loading services…</p>}
+      {services.state === 'loading' && <p className="waiting loading">Loading services…</p>}
       {services.state === 'failed' && (
         <div className="waiting">
           <TryAgain what="the services" onRetry={services.reload} />

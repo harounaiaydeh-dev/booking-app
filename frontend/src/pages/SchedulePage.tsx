@@ -16,31 +16,27 @@ import './SchedulePage.css'
 export function SchedulePage() {
   const [date, setDate] = useState(today)
   const [completedHere, setCompletedHere] = useState<number[]>([])
-  const loaded = useLoaded(date, (signal) => listJobs(date, signal))
+  const loaded = useLoaded(date, async (signal) => ({ date, jobs: await listJobs(date, signal) }))
+  // The heading changes together with the jobs, so it never stands above those of another day.
+  const shownDate = loaded.state === 'ready' ? loaded.value.date : date
 
-  const jobs = (loaded.state === 'ready' ? loaded.value : []).map((job): Job =>
+  const jobs = (loaded.state === 'ready' ? loaded.value.jobs : []).map((job): Job =>
     completedHere.includes(job.id) ? { ...job, status: 'COMPLETED' } : job,
   )
   const stops = jobs.filter(isOn)
   const nothingBooked = loaded.state === 'ready' && jobs.length === 0
   const minutesPlanned = stops.reduce((sum, job) => sum + minutesOf(job.endsAt) - minutesOf(job.startsAt), 0)
 
-  function summary() {
-    if (loaded.state === 'loading') {
-      return 'Loading the day…'
-    }
-    return loaded.state === 'ready' ? summaryOf(stops) : ''
-  }
-
   const yellow = (
     <>
       <div className="intro">
         {/* The buttons below keep the focus, so the detailer can step through several days. */}
         <PageTitle tab="Schedule" focus={false}>
-          {`${weekday(date)}\n${dayOfMonth(date)} ${month(date)}`}
+          {`${weekday(shownDate)}\n${dayOfMonth(shownDate)} ${month(shownDate)}`}
         </PageTitle>
         <p className="lead" role="status">
-          {summary()}
+          {loaded.state === 'loading' && <span className="loading">Loading the day…</span>}
+          {loaded.state === 'ready' && summaryOf(stops)}
         </p>
         <DayNavigator date={date} onChange={setDate} />
       </div>
@@ -48,8 +44,13 @@ export function SchedulePage() {
     </>
   )
 
+  const look = [
+    'schedule-page',
+    nothingBooked && 'empty',
+    loaded.state === 'ready' && loaded.refreshing && 'refreshing-day',
+  ]
   return (
-    <TwoPanels className={nothingBooked ? 'schedule-page empty' : 'schedule-page'} yellow={yellow}>
+    <TwoPanels className={look.filter(Boolean).join(' ')} yellow={yellow}>
       {nothingBooked ? (
         <Photo picture={SIDE_CLEAN} alt="The Audi, clean and parked" />
       ) : (

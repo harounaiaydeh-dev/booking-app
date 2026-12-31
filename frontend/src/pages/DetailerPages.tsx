@@ -5,6 +5,7 @@ import { isLoggedIn, LOGGED_OUT, logOut } from '../api/detailerApi'
 import { Brand } from '../components/Brand'
 import { TryAgain } from '../components/TryAgain'
 import { useLoaded } from '../useLoaded'
+import type { GoTo } from '../usePath'
 import { DashboardPage } from './DashboardPage'
 import { LoginPage } from './LoginPage'
 import { SchedulePage } from './SchedulePage'
@@ -12,7 +13,7 @@ import { SettingsPage } from './SettingsPage'
 
 interface DetailerPagesProps {
   path: string
-  goTo: (path: string) => void
+  goTo: GoTo
 }
 
 const TABS = [
@@ -41,7 +42,7 @@ export function DetailerPages({ path, goTo }: DetailerPagesProps) {
   return (
     <main className="opening">
       <Brand />
-      {session.state === 'loading' ? <p>Loading…</p> : <TryAgain what="this page" onRetry={reload} />}
+      {session.state === 'loading' ? <p className="loading">Loading…</p> : <TryAgain what="this page" onRetry={reload} />}
     </main>
   )
 }

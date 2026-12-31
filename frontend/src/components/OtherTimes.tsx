@@ -15,7 +15,7 @@ export function OtherTimes({ serviceId, date, onChoose, onChooseDay }: OtherTime
   const openTimes = useLoaded(`${serviceId} ${date}`, (signal) => findOpenTimes(serviceId, date, signal))
 
   if (openTimes.state === 'loading') {
-    return <p>Loading times…</p>
+    return <p className="loading">Loading times…</p>
   }
   if (openTimes.state === 'failed') {
     return <TryAgain what="the times" onRetry={openTimes.reload} />

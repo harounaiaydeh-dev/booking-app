@@ -20,7 +20,7 @@ export function DashboardPage() {
     <>
       <div className="intro">
         <PageTitle>Dashboard</PageTitle>
-        {loaded.state === 'loading' && <p className="lead">Loading your figures…</p>}
+        {loaded.state === 'loading' && <p className="lead loading">Loading your figures…</p>}
         {stats && <p className="lead">The last 12 months, {periodOf(stats)}.</p>}
         {noJobsYet && (
           <p className="no-jobs">

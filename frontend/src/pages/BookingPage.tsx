@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import { findBooking, type Booking } from '../api/bookingApi'
 import { ApiError } from '../api/http'
 import { NumberPlate, ON_SIDE } from '../car/NumberPlate'
@@ -20,12 +20,16 @@ interface BookingPageProps {
 
 /** What a customer sees when they open their private link. */
 export function BookingPage({ token, onBookAnother }: BookingPageProps) {
-  const booking = useLoaded(token, (signal) => findBooking(token, signal))
+  const booking = useLoaded(
+    token,
+    async (signal) => ({ ...(await findBooking(token, signal)), checkedAt: Date.now() }),
+    'back',
+  )
 
   if (booking.state === 'loading') {
     return (
       <Layout car="beside" title={'Your\nbooking'} picture={<Photo picture={SIDE_CLEAN} />}>
-        <p className="big">Loading your booking…</p>
+        <p className="big loading">Loading your booking…</p>
       </Layout>
     )
   }
@@ -58,11 +62,16 @@ export function BookingPage({ token, onBookAnother }: BookingPageProps) {
   )
 }
 
-function Active({ booking, token, onChanged }: { booking: Booking; token: string; onChanged: () => void }) {
-  const [openedAt] = useState(() => Date.now())
-  const { serviceName, priceCents, startsAt, endsAt } = booking
+interface ActiveProps {
+  booking: Booking & { checkedAt: number }
+  token: string
+  onChanged: () => void
+}
+
+function Active({ booking, token, onChanged }: ActiveProps) {
+  const { serviceName, priceCents, startsAt, endsAt, checkedAt } = booking
   const date = dateOf(startsAt)
-  const started = booking.status === 'COMPLETED' || Date.parse(startsAt) <= openedAt
+  const started = booking.status === 'COMPLETED' || Date.parse(startsAt) <= checkedAt
 
   const picture = (
     <>

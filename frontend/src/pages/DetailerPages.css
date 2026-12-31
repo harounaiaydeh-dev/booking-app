@@ -32,19 +32,26 @@
   }
 
   a {
-    padding: 21px 0 17px;
-    border-bottom: 4px solid #0000;
+    position: relative;
+    padding: 21px 0;
     color: var(--quiet);
     font-weight: 700;
     text-decoration: none;
+    transition: color 0.18s;
 
-    &:hover {
+    &:hover,
+    &[aria-current] {
       color: #fff;
     }
 
-    &[aria-current] {
-      color: #fff;
-      border-color: var(--yellow);
+    /* The line glides from one tab to the next. */
+    &[aria-current]::after {
+      content: '';
+      position: absolute;
+      inset: auto 0 0;
+      height: 4px;
+      background: var(--yellow);
+      view-transition-name: current-tab;
     }
   }
 
@@ -128,6 +135,7 @@
 .black-panel {
   position: relative;
   display: flex;
+  background: var(--ink);
   flex-direction: column;
   padding: 26px 36px 32px;
 
@@ -186,6 +194,7 @@
 }
 
 .save-result {
+  animation: appear 0.25s;
   font-weight: 700;
 }
 
@@ -232,7 +241,7 @@
     }
 
     a {
-      padding: 12px 0 10px;
+      padding: 12px 0 14px;
     }
 
     .message {
@@ -306,7 +315,7 @@
     }
 
     a {
-      padding-bottom: 9px;
+      padding-bottom: 13px;
       white-space: nowrap;
     }
 

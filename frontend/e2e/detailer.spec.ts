@@ -93,6 +93,27 @@ test('the detailer sees the day’s jobs in order, with the drives and the cance
   await Promise.all(tokens.slice(0, 2).map((token) => request.post(`/api/bookings/${token}/cancel`)))
 })
 
+test('the heading never stands above the jobs of another day', async ({ page }) => {
+  await logIn(page)
+  await openDay(page, '2001-01-01')
+  const heading = page.getByRole('heading', { level: 1 })
+  await expect(heading).toHaveText('Monday 1 January')
+
+  let answer = () => {}
+  const waiting = new Promise<void>((resolve) => (answer = resolve))
+  await page.route('**/api/admin/schedule?date=2001-01-02', async (route) => {
+    await waiting
+    await route.continue()
+  })
+  const nextDay = page.getByRole('button', { name: 'Tuesday 2 January' })
+  await nextDay.click()
+  await expect(nextDay).toHaveAttribute('aria-pressed', 'true')
+  await expect(heading).toHaveText('Monday 1 January')
+
+  answer()
+  await expect(heading).toHaveText('Tuesday 2 January')
+})
+
 test('the detailer completes a job, and it stays completed', async ({ page, request }) => {
   const token = await bookThroughApi(request, await firstOpenTime(request, mondayFor(9)))
   const date = moveIntoThePast(token)

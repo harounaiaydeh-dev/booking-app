@@ -3,6 +3,8 @@ import './CustomerPages.css'
 import { useState } from 'react'
 import type { ChosenJob, Confirmation } from '../api/bookingApi'
 import { NO_DETAILS } from '../customerDetails'
+import { fade } from '../fade'
+import type { GoTo } from '../usePath'
 import { BookedPage } from './BookedPage'
 import { BookingPage } from './BookingPage'
 import { BookPage } from './BookPage'
@@ -12,29 +14,29 @@ const DETAILS_PATH = '/details'
 const BOOKING_PATH = '/booking/'
 
 /** “/” to choose a job, “/details” to finish booking it, and “/booking/{token}” for the customer’s private link. */
-export function CustomerPages({ path, goTo }: { path: string; goTo: (path: string) => void }) {
+export function CustomerPages({ path, goTo }: { path: string; goTo: GoTo }) {
   // Kept here, so going back and forth between the two booking pages loses nothing.
   const [job, setJob] = useState<ChosenJob>()
   const [customer, setCustomer] = useState(NO_DETAILS)
   const [justBooked, setJustBooked] = useState<Confirmation>()
 
   function askForDetails(chosen: ChosenJob) {
-    setJob(chosen)
-    goTo(DETAILS_PATH)
+    goTo(DETAILS_PATH, () => setJob(chosen))
   }
 
   function showConfirmation(confirmation: Confirmation) {
-    setJustBooked(confirmation)
-    setJob(undefined)
-    setCustomer(NO_DETAILS)
     // The private link becomes the page’s own address, so refreshing the page cannot lose it.
-    goTo(BOOKING_PATH + confirmation.cancelToken)
+    goTo(BOOKING_PATH + confirmation.cancelToken, () => {
+      setJustBooked(confirmation)
+      setJob(undefined)
+      setCustomer(NO_DETAILS)
+    })
   }
 
   if (path.startsWith(BOOKING_PATH)) {
     const token = path.slice(BOOKING_PATH.length)
     return justBooked?.cancelToken === token ? (
-      <BookedPage confirmation={justBooked} onOpenBooking={() => setJustBooked(undefined)} />
+      <BookedPage confirmation={justBooked} onOpenBooking={() => fade(() => setJustBooked(undefined), 'forward')} />
     ) : (
       <BookingPage key={token} token={token} onBookAnother={() => goTo('/')} />
     )

@@ -186,9 +186,3 @@
     }
   }
 }
-
-@media (prefers-reduced-motion: reduce) {
-  .login-page * {
-    transition: none !important;
-  }
-}

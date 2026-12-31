@@ -32,6 +32,7 @@ export function JobStop({ job, onCompleted, onChangedElsewhere }: JobStopProps) 
       if (error instanceof ApiError && error.status === 409) {
         // Loading the day again shows whether it was completed or cancelled.
         onChangedElsewhere()
+        setSending(false)
       } else {
         setFailed(true)
         setSending(false)
