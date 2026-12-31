@@ -4,7 +4,18 @@ A web app where customers book a mobile car detailer and the detailer runs the d
 
 [![Checks](https://github.com/harounaiaydeh-dev/booking-app/actions/workflows/checks.yml/badge.svg)](https://github.com/harounaiaydeh-dev/booking-app/actions/workflows/checks.yml)
 
-> **Status:** in progress. Customers can book and cancel, and the detailer can run the business from their own pages. Putting it online comes next. The [roadmap](#roadmap) shows what is finished.
+> **Status:** customers can book and cancel, and the detailer can run the business from their own pages. It is not online yet, but [one file starts everything](#setup) on your own computer. The [roadmap](#roadmap) shows what is finished.
+
+![The main page: a car that is clean on the left and muddy on the right, with the next open time below it](docs/pictures/main-page.webp)
+
+| | |
+|---|---|
+| ![Three services with their prices, and the open days and times below them](docs/pictures/booking.webp) | ![The page for the address and name, with a car that is half clean](docs/pictures/details.webp) |
+| **Choosing a job.** Only times that really work are on offer. | **Giving the details.** Every good answer cleans more of the car. |
+| ![The detailer’s day: three jobs with the drives between them](docs/pictures/schedule.webp) | ![The dashboard: revenue by month, repeat customers and popular services](docs/pictures/dashboard.webp) |
+| **The detailer’s day,** with the drive after each job. | **The dashboard,** with the last 12 months. |
+
+The customers and figures in these pictures are made up.
 
 ## The problem
 
@@ -15,7 +26,7 @@ This app shows customers only the times that really work. It also stops two peop
 ## What it does
 
 ### UC1: Book a job
-- **Main flow:** On the main page, the customer sees the work, the prices and the next open time, and picks a service, a date and an open time. On the next page they enter their name, contact details and address. The app confirms the booking.
+- **Main flow:** The main page shows examples of the work, the prices, the opening hours and the next open time. There the customer picks a service, a date and an open time. On the next page they enter their name, contact details and address. The app confirms the booking.
 - **Error cases:** The time was just taken by someone else; the time is in the past or outside working hours; a required field is missing.
 
 ### UC2: Cancel a booking
@@ -54,10 +65,10 @@ config              connects the parts
 The use cases define the interfaces they need, such as `BookingStore`, and the database code implements them. A [test](backend/src/test/java/com/detailbooking/ArchitectureTest.java) fails the build if an inner layer ever depends on an outer one.
 
 Good places to start reading:
-- [`BookingRules`](backend/src/main/java/com/detailbooking/domain/BookingRules.java) decides when a job can start.
+- [`BookingRules`](backend/src/main/java/com/detailbooking/domain/BookingRules.java) decides when a job can start, and finds the next open time.
 - [`BookJob`](backend/src/main/java/com/detailbooking/application/BookJob.java) is the use case for making a booking.
 - [`JpaBookings`](backend/src/main/java/com/detailbooking/adapter/persistence/JpaBookings.java) prevents double bookings.
-- [`CustomerPages`](frontend/src/pages/CustomerPages.tsx) leads a customer from the main page through booking. All calls to the backend go through [`bookingApi`](frontend/src/api/bookingApi.ts).
+- [`MainPage`](frontend/src/pages/MainPage.tsx) is what customers see first, and [`CustomerPages`](frontend/src/pages/CustomerPages.tsx) leads them from there through booking. All calls to the backend go through [`bookingApi`](frontend/src/api/bookingApi.ts).
 - [`BusinessStats`](backend/src/main/java/com/detailbooking/domain/BusinessStats.java) works out the dashboard figures.
 - [`SecurityConfig`](backend/src/main/java/com/detailbooking/adapter/security/SecurityConfig.java) keeps everyone else out of the detailer’s pages.
 
@@ -67,9 +78,8 @@ Good places to start reading:
 | Database | PostgreSQL, with Flyway for schema changes |
 | Frontend | React, TypeScript, Vite |
 | Tests | JUnit, Testcontainers, ArchUnit, Playwright |
-| Packaging | Docker |
+| Local database | Docker |
 | Automation | GitHub Actions |
-| Hosting | AWS |
 
 The booking rules do not depend on the web or the database. They are tested on their own.
 
@@ -145,6 +155,8 @@ The two biggest decisions have their own pages: [Clean Architecture](docs/decisi
 - **Bookings open one year ahead.** This is a setting, like the travel time and the time between starts.
 - **The price is saved with the booking.** Changing a service’s price later must not change past revenue.
 - **Times are stored with a time zone and shown in Toronto time.** Opening hours stay correct when the clocks change.
+- **The next open time is one request.** The backend goes through the days with the same rules that decide every other open time, so the page never has to ask about one day after another.
+- **What a service includes is not a booking rule.** The text sits next to the service instead of inside it, so the innermost layer knows only what it needs.
 - **Revenue counts completed jobs only,** in the month the job took place. The dashboard covers the last 12 months.
 - **A repeat customer has more than one completed job.** Customers have no account, so they are recognised by email address.
 - **A new day off keeps the jobs already booked.** The page tells the detailer how many there are, because only a phone call can settle those.
@@ -158,7 +170,6 @@ The two biggest decisions have their own pages: [Clean Architecture](docs/decisi
 - Every address under `/api/admin` needs a login, including any added later.
 - The login cookie is not sent along with requests that other sites start, and each change also needs a token that only the app’s own pages can read.
 - Cancel links use a long random token, not the booking number.
-- The public demo uses made-up customers.
 
 ## Testing
 
@@ -168,7 +179,8 @@ The two biggest decisions have their own pages: [Clean Architecture](docs/decisi
 - **Clock changes:** opening hours stay correct on the days the clocks change.
 - **Bad input:** missing details, impossible dates and text the database cannot store are refused with a clear message.
 - **Customer pages:** a real browser books, cancels, goes back to change the job, meets a time that was just taken and loses its connection, at computer and phone size.
-- **Main page:** the next open time and the opening hours are the real ones, and every link leads to the right part of the page.
+- **Next open time:** it skips closed days and booked times, and says so when everything is booked.
+- **Main page:** it shows the opening hours and the next open time that the backend sends, and every link leads to the right part of the page.
 - **The car:** the dirt can be dragged off with a mouse or the keyboard, and every good answer cleans more of it.
 - **Access:** every detailer address refuses visitors who are not logged in, and changes that another site tries to trigger.
 - **Dashboard:** totals match a small set of bookings added up by hand.
@@ -181,9 +193,10 @@ Database tests run against a real PostgreSQL in a container, because the overlap
 
 - [x] **Milestone 1, one booking:** project setup, services, availability, creating a booking, the overlap rule
 - [x] **Milestone 2, tests:** booking rules, the 20-requests test, automatic checks on every push
-- [x] **Milestone 3, customer page:** pick a service and time, book, cancel with a link
+- [x] **Milestone 3, customer pages:** pick a service and time, book, cancel with a link
 - [x] **Milestone 4, detailer pages:** login, daily schedule, services and hours, dashboard
-- [ ] **Milestone 5, live:** Docker, AWS, a demo with sample data, screenshots in this file
+- [x] **One main page for customers:** the work, prices, opening hours, common questions and booking together
+- [ ] **Milestone 5, live:** Docker, AWS and a demo with sample data
 
 ### Later goals
 1. Deposits, using the payment provider’s test mode
